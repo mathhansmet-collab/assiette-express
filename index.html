@@ -173,6 +173,9 @@ body.contrast .tip{border:2px solid var(--border)}
 .item.checked .box::after{content:"✓"}
 .item.checked .label{text-decoration:line-through;color:var(--muted)}
 .item-row .icon-btn{height:auto;min-height:4rem}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 4px}
+.seg .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+body.contrast .seg .btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .row-end{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 
 /* ============ RÉGLAGES ============ */
@@ -418,7 +421,7 @@ function defaultState() {
     plan: [],
     planSig: '',
     courses: { checked: {}, manual: [] },
-    ui: { bigText: false, contrast: false, oneHand: true, tab: 'semaine', lastRayon: R.EP }
+    ui: { bigText: false, contrast: false, oneHand: true, tab: 'semaine', lastRayon: R.EP, coursesView: 'jour' }
   };
 }
 
@@ -448,6 +451,7 @@ function load() {
       d.ui.oneHand = s.ui.oneHand !== false;
       d.ui.tab = ['semaine', 'courses', 'materiel'].includes(s.ui.tab) ? s.ui.tab : 'semaine';
       d.ui.lastRayon = RAYON_IDS.includes(s.ui.lastRayon) ? s.ui.lastRayon : R.EP;
+      d.ui.coursesView = s.ui.coursesView === 'rayon' ? 'rayon' : 'jour';
     }
     return d;
   } catch (e) {
@@ -777,7 +781,7 @@ function isChecked(key) { return !!state.courses.checked[key]; }
 function coursesSubText(items) {
   if (!items.length) return 'Ta liste se remplit toute seule quand tu génères ton menu.';
   const left = items.filter(i => !isChecked(i.key)).length;
-  return left ? `${plural(left, 'article restant', 'articles restants')} sur ${items.length} · triés par rayon` : `Tout est dans le panier 🎉 (${items.length} articles)`;
+  return left ? `${plural(left, 'article restant', 'articles restants')} sur ${items.length}${state.ui.coursesView === 'jour' ? ' · classés par jour' : ' · triés par rayon'}` : `Tout est dans le panier 🎉 (${items.length} articles)`;
 }
 
 function updateBadge() {
@@ -794,7 +798,7 @@ function updateBadge() {
 
 function itemRow(it) {
   const checked = isChecked(it.key);
-  const detail = it.manual ? 'Ajout perso' : (it.count > 1 ? '×' + it.count + ' repas' : '1 repas');
+  const detail = it.detail || (it.manual ? 'Ajout perso' : (it.count > 1 ? '×' + it.count + ' repas' : '1 repas'));
   return `
     <li class="item-row">
       <label class="item${checked ? ' checked' : ''}">
@@ -805,6 +809,49 @@ function itemRow(it) {
       </label>
       ${it.manual ? `<button type="button" class="icon-btn" data-act="del-manual" data-id="${esc(it.id)}" aria-label="Supprimer ${esc(it.label)}"><span aria-hidden="true">✕</span></button>` : ''}
     </li>`;
+}
+
+/* Vue « par jour » : une section par repas avec ses ingrédients */
+function mealsByDay() {
+  const n = state.plan.length;
+  const where = {};
+  state.plan.forEach((m, i) => ['p', 'l', 'f', 'b'].forEach(k => {
+    if (m[k]) (where[m[k]] = where[m[k]] || []).push(dayLabel(i, n));
+  }));
+  return state.plan.map((m, i) => {
+    const day = dayLabel(i, n);
+    const items = ['p', 'l', 'f', 'b'].filter(k => m[k] && BY_ID[m[k]]).map(k => {
+      const f = BY_ID[m[k]];
+      const others = where[f.id].filter(d => d !== day);
+      return {
+        key: 'f:' + f.id, label: f.courses, emoji: f.emoji, count: where[f.id].length, rayon: f.rayon, manual: false,
+        detail: BRIQUES[k].n + ' · ' + f.rayon + (others.length ? ' · aussi ' + others.join(', ') : '')
+      };
+    });
+    return { meal: m, day, items };
+  });
+}
+
+function renderDayView() {
+  let html = '';
+  mealsByDay().forEach(({ meal, day, items }) => {
+    const hid = 'jour-' + meal.id;
+    const left = items.filter(i => !isChecked(i.key)).length;
+    html += `
+      <section class="rayon" aria-labelledby="${hid}">
+        <h2 id="${hid}"><span aria-hidden="true">📅</span> ${esc(day)}${meal.mange ? ' <span class="eaten-tag">Mangé</span>' : ''} <span class="count">${left ? left + ' à acheter' : '✓ complet'}</span></h2>
+        <ul class="items">${items.map(itemRow).join('')}</ul>
+      </section>`;
+  });
+  const manual = courseItems().filter(i => i.manual);
+  if (manual.length) {
+    html += `
+      <section class="rayon" aria-labelledby="jour-manuel">
+        <h2 id="jour-manuel"><span aria-hidden="true">📝</span> Mes ajouts <span class="count">${manual.length}</span></h2>
+        <ul class="items">${manual.map(itemRow).join('')}</ul>
+      </section>`;
+  }
+  return html;
 }
 
 function renderCourses() {
@@ -826,15 +873,21 @@ function renderCourses() {
         <select class="field" id="add-rayon">${RAYONS.map(r => `<option value="${esc(r.id)}"${r.id === state.ui.lastRayon ? ' selected' : ''}>${r.e} ${esc(r.id)}</option>`).join('')}</select>
         <button type="submit" class="btn"><span aria-hidden="true">➕</span> Ajouter</button>
       </div>
-    </form>`;
+    </form>
+    <div class="seg" role="group" aria-label="Présentation de la liste">
+      <button type="button" class="btn" data-act="view" data-view="jour" aria-pressed="${state.ui.coursesView === 'jour'}"><span aria-hidden="true">📅</span> Par jour</button>
+      <button type="button" class="btn" data-act="view" data-view="rayon" aria-pressed="${state.ui.coursesView === 'rayon'}"><span aria-hidden="true">🏪</span> Par rayon</button>
+    </div>`;
 
   if (!items.length) {
     html += `
       <div class="empty" style="margin-top:16px">
         <div class="empty-ico" aria-hidden="true">🛒</div>
         <h2>Liste vide pour l’instant</h2>
-        <p>Génère ton menu dans « Ma Semaine » : les produits arrivent ici, regroupés et triés par rayon. Tu peux aussi ajouter tes propres articles.</p>
+        <p>Génère ton menu dans « Ma Semaine » : les produits arrivent ici, classés par jour ou par rayon. Tu peux aussi ajouter tes propres articles.</p>
       </div>`;
+  } else if (state.ui.coursesView === 'jour') {
+    html += renderDayView();
   } else {
     RAYONS.forEach(r => {
       const list = items.filter(i => i.rayon === r.id);
@@ -846,6 +899,8 @@ function renderCourses() {
           <ul class="items">${list.map(itemRow).join('')}</ul>
         </section>`;
     });
+  }
+  if (items.length) {
     html += `
       <div class="row-end">
         <button type="button" class="btn" data-act="uncheck-all"><span aria-hidden="true">↩️</span> Tout décocher</button>
@@ -856,13 +911,30 @@ function renderCourses() {
   updateBadge();
 }
 
+function refreshDayCounts() {
+  if (state.ui.coursesView !== 'jour') return;
+  panelCourses.querySelectorAll('section.rayon').forEach(sec => {
+    const c = sec.querySelector('h2 .count');
+    if (!c || sec.getAttribute('aria-labelledby') === 'jour-manuel') return;
+    const boxes = sec.querySelectorAll('input[data-key]');
+    const left = Array.from(boxes).filter(b => !b.checked).length;
+    c.textContent = left ? left + ' à acheter' : '✓ complet';
+  });
+}
+
 panelCourses.addEventListener('change', e => {
   const input = e.target;
   if (input.matches('input[type="checkbox"][data-key]')) {
     const key = input.dataset.key;
     if (input.checked) state.courses.checked[key] = true; else delete state.courses.checked[key];
     save();
-    input.closest('.item').classList.toggle('checked', input.checked);
+    // un même produit peut figurer dans plusieurs repas : on coche partout
+    panelCourses.querySelectorAll('input[data-key]').forEach(el => {
+      if (el.dataset.key !== key) return;
+      el.checked = input.checked;
+      el.closest('.item').classList.toggle('checked', input.checked);
+    });
+    refreshDayCounts();
     const left = updateBadge();
     if (input.checked && left === 0) toast('🎉 Tout est dans le panier !');
   } else if (input.id === 'add-rayon') {
@@ -890,7 +962,12 @@ panelCourses.addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const act = btn.dataset.act;
-  if (act === 'share') shareList();
+  if (act === 'view') {
+    state.ui.coursesView = btn.dataset.view === 'rayon' ? 'rayon' : 'jour';
+    save();
+    renderCourses();
+    focusSel('[data-act="view"][data-view="' + state.ui.coursesView + '"]');
+  } else if (act === 'share') shareList();
   else if (act === 'help') openHelp();
   else if (act === 'uncheck-all') {
     state.courses.checked = {};
@@ -917,6 +994,23 @@ panelCourses.addEventListener('click', e => {
   }
 });
 
+function listTextByDay() {
+  let txt = '🛒 Mes courses par jour (Assiette Express)\n';
+  let count = 0;
+  mealsByDay().forEach(({ day, items }) => {
+    const left = items.filter(i => !isChecked(i.key));
+    if (!left.length) return;
+    txt += '\n📅 ' + day.toUpperCase() + '\n';
+    left.forEach(i => { txt += '▫️ ' + i.label + '\n'; count++; });
+  });
+  const manual = courseItems().filter(i => i.manual && !isChecked(i.key));
+  if (manual.length) {
+    txt += '\n📝 MES AJOUTS\n';
+    manual.forEach(i => { txt += '▫️ ' + i.label + '\n'; });
+  }
+  return txt;
+}
+
 function listText(items) {
   let txt = '🛒 Mes courses (Assiette Express)\n';
   RAYONS.forEach(r => {
@@ -934,7 +1028,7 @@ function shareList() {
   if (!all.length) { toast('Ta liste est vide : génère d’abord ton menu.'); return; }
   const items = all.filter(i => !isChecked(i.key));
   if (!items.length) { toast('Tout est déjà coché 🎉'); return; }
-  const txt = listText(items);
+  const txt = state.ui.coursesView === 'jour' ? listTextByDay() : listText(items);
   const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   if (navigator.share && touch) {
     navigator.share({ title: 'Mes courses', text: txt }).catch(err => {
