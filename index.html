@@ -407,8 +407,45 @@ const FOODS = [
   A('fromage', 'bonus', '🧀', 'Portion de fromage', 'Fromage en portions individuelles', ['froid'], 1, 0, 0, R.FR, 'une portion de fromage', ['calcium']),
   A('guacamole', 'bonus', '🥑', 'Guacamole', 'Guacamole frais (pot)', ['froid'], 1, 0, 0, R.FR, 'une cuillère de guacamole pour tremper', ['fibres']),
   A('abricots-secs', 'bonus', '🍑', 'Abricots secs', 'Abricots secs moelleux (sachet)', ['froid'], 1, 0, 0, R.EP, '3 abricots secs', ['fibres', 'fer']),
-  A('pomme', 'bonus', '🍏', 'Pomme', 'Pommes', ['froid'], 1, 0, 0, R.FL, 'une pomme à croquer', ['fibres'])
+  A('pomme', 'bonus', '🍏', 'Pomme', 'Pommes', ['froid'], 1, 0, 0, R.FL, 'une pomme à croquer', ['fibres']),
+
+  /* ---------- PRODUITS DE SAISON (proposés seulement au bon moment) ---------- */
+  A('mache', 'legume', '🥬', 'Mâche', 'Mâche lavée prête à consommer (sachet)', ['froid'], 1, 0, 0, R.FL, 'une poignée de mâche en sachet', ['fibres']),
+  A('endives', 'legume', '🥬', 'Endives', 'Endives (sachet)', ['froid'], 1, 1, 0, R.FL, 'feuilles d’endive détachées à la main', ['fibres']),
+  A('veloute-potiron', 'legume', '🎃', 'Velouté de potiron', 'Velouté de potiron (brique)', ['micro'], 1, 0, 2, R.EP, 'un bol de velouté de potiron 2 min au micro-ondes', ['fibres']),
+  A('fraises', 'bonus', '🍓', 'Fraises', 'Fraises (barquette)', ['froid'], 1, 1, 0, R.FL, 'une poignée de fraises rincées', ['fibres']),
+  A('cerises', 'bonus', '🍒', 'Cerises', 'Cerises (barquette)', ['froid'], 1, 0, 0, R.FL, 'une poignée de cerises', ['fibres']),
+  A('abricots', 'bonus', '🍑', 'Abricots frais', 'Abricots frais (barquette)', ['froid'], 1, 0, 0, R.FL, '3 abricots frais', ['fibres']),
+  A('nectarines', 'bonus', '🍑', 'Nectarine', 'Nectarines', ['froid'], 1, 0, 0, R.FL, 'une nectarine à croquer', ['fibres']),
+  A('raisin', 'bonus', '🍇', 'Raisin', 'Raisin (grappe)', ['froid'], 1, 0, 0, R.FL, 'une petite grappe de raisin', ['fibres']),
+  A('poire', 'bonus', '🍐', 'Poire', 'Poires', ['froid'], 1, 0, 0, R.FL, 'une poire à croquer', ['fibres'])
 ];
+
+/* Calendrier des saisons (mois 1 à 12, France métropolitaine).
+   Les produits listés ici ne sont proposés qu’en saison ; ceux de saison passent en priorité. */
+const SAISONS = {
+  'tomates-cerises': [6, 7, 8, 9],
+  'mini-concombres': [5, 6, 7, 8, 9],
+  'epinards-pousses': [3, 4, 5, 6, 9, 10, 11],
+  'betteraves': [9, 10, 11, 12, 1, 2, 3],
+  'gaspacho': [6, 7, 8, 9],
+  'mache': [10, 11, 12, 1, 2, 3],
+  'endives': [10, 11, 12, 1, 2, 3, 4],
+  'veloute-potiron': [10, 11, 12, 1, 2],
+  'clementines': [11, 12, 1, 2],
+  'pomme': [9, 10, 11, 12, 1, 2, 3, 4],
+  'poire': [8, 9, 10, 11, 12, 1, 2],
+  'fraises': [5, 6, 7],
+  'cerises': [5, 6, 7],
+  'abricots': [6, 7, 8],
+  'nectarines': [6, 7, 8, 9],
+  'raisin': [8, 9, 10]
+};
+FOODS.forEach(f => { if (SAISONS[f.id]) f.saison = SAISONS[f.id]; });
+const MOIS = new Date().getMonth() + 1;
+const MOIS_NOMS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+function deSaison(f) { return !!(f && f.saison && f.saison.includes(MOIS)); }
+function horsSaison(f) { return !!(f && f.saison && !f.saison.includes(MOIS)); }
 const BY_ID = Object.fromEntries(FOODS.map(f => [f.id, f]));
 
 /* =====================================================================
@@ -417,7 +454,7 @@ const BY_ID = Object.fromEntries(FOODS.map(f => [f.id, f]));
 function defaultState() {
   return {
     version: 1,
-    profile: { materiel: ['froid'], energie: 'basse', nbRepas: 7 },
+    profile: { materiel: ['froid'], energie: 'basse', nbRepas: 7, saison: true },
     plan: [],
     planSig: '',
     courses: { checked: {}, manual: [] },
@@ -436,6 +473,7 @@ function load() {
     d.profile.materiel = Array.isArray(p.materiel) ? MATERIEL.map(m => m.id).filter(id => p.materiel.includes(id)) : d.profile.materiel;
     d.profile.energie = ENERGIES[p.energie] ? p.energie : d.profile.energie;
     d.profile.nbRepas = clamp(parseInt(p.nbRepas, 10) || 7, 3, 14);
+    d.profile.saison = p.saison !== false;
     d.plan = Array.isArray(s.plan) ? s.plan.filter(m => m && m.id && BY_ID[m.p] && BY_ID[m.l] && BY_ID[m.f]).map(m => ({
       id: String(m.id), p: m.p, l: m.l, f: m.f, b: BY_ID[m.b] ? m.b : null, mange: !!m.mange
     })) : [];
@@ -504,13 +542,14 @@ function focusSel(sel) {
    ===================================================================== */
 function profileSig() {
   const p = state.profile;
-  return [p.materiel.slice().sort().join(','), p.energie, p.nbRepas].join('|');
+  return [p.materiel.slice().sort().join(','), p.energie, p.nbRepas, p.saison ? 's' : ''].join('|');
 }
 
 function isIndispo(id) { return state.store.indispo.includes(id); }
 
 function compatible(food) {
   if (isIndispo(food.id)) return false; // marqué « introuvable » dans mon magasin
+  if (state.profile.saison && horsSaison(food)) return false; // fruits et légumes frais hors saison
   if (food.brique === 'bonus') return true; // un fruit ou un yaourt ne demande aucun matériel
   const p = state.profile;
   const matOk = food.materiel.some(m => p.materiel.includes(m));
@@ -537,7 +576,8 @@ function pick(list, usage, avoidIds) {
   if (!cands.length) return null;
   let best = null, bestScore = Infinity;
   cands.forEach(f => {
-    const score = (usage[f.id] || 0) + Math.random() * 0.95;
+    const saisonBonus = (state.profile.saison && deSaison(f)) ? 0.7 : 0;
+    const score = (usage[f.id] || 0) + Math.random() * 0.95 - saisonBonus;
     if (score < bestScore) { bestScore = score; best = f; }
   });
   return best;
@@ -654,11 +694,13 @@ function mealCard(meal, i, n) {
   const tags = new Set();
   rows.forEach(r => r[1].tags.forEach(t => tags.add(t)));
 
-  const badges = ['Protéines OK', 'Fibres OK', (f.tags.includes('lent') || tags.has('lent')) ? 'Énergie durable' : 'Énergie OK'];
+  const badges = [];
+  if (state.profile.saison && rows.some(r => deSaison(r[1]))) badges.push('🌱 De saison');
+  badges.push('Protéines OK', 'Fibres OK', (f.tags.includes('lent') || tags.has('lent')) ? 'Énergie durable' : 'Énergie OK');
   if (tags.has('omega3')) badges.push('Oméga-3');
   if (p.tags.includes('vege')) badges.push('Végé');
-  if (tags.has('calcium') && badges.length < 5) badges.push('Calcium');
-  if (tags.has('fer') && badges.length < 5) badges.push('Fer');
+  if (tags.has('calcium') && badges.length < 6) badges.push('Calcium');
+  if (tags.has('fer') && badges.length < 6) badges.push('Fer');
 
   const actif = Math.max(1, rows.reduce((s, r) => s + r[1].actif, 0));
   const attente = Math.max.apply(null, rows.map(r => r[1].attente));
@@ -669,7 +711,7 @@ function mealCard(meal, i, n) {
   const bricks = rows.map(([k, x]) => `
       <li class="brick ${BRIQUES[k].cls}">
         <span class="em" aria-hidden="true">${x.emoji}</span>
-        <span class="txt"><span class="lbl">${BRIQUES[k].n}</span><span class="name">${esc(x.nom)}</span></span>
+        <span class="txt"><span class="lbl">${BRIQUES[k].n}${state.profile.saison && deSaison(x) ? ' · 🌱 de saison' : ''}</span><span class="name">${esc(x.nom)}</span></span>
         <button type="button" class="icon-btn" data-act="reroll" data-id="${meal.id}" data-k="${k}" title="Remplacer juste cet ingrédient" aria-label="Remplacer ${esc(BRIQUES[k].n.toLowerCase())} : ${esc(x.nom)} (${esc(day)})"><span aria-hidden="true">🎲</span></button>
       </li>`).join('');
 
@@ -707,6 +749,7 @@ function renderSemaine() {
     <div class="panel-head">
       <h1>Ma semaine</h1>
       <p class="sub">${en.e} ${en.n} · ${plural(prof.nbRepas, 'repas', 'repas')} · ${esc(matNames)}</p>
+      ${prof.saison ? `<p class="sub">🌱 De saison en ${MOIS_NOMS[MOIS - 1]} : ${esc(FOODS.filter(f => deSaison(f) && !isIndispo(f.id)).map(f => f.nom.toLowerCase()).join(', ') || 'surgelés et conserves')}</p>` : ''}
     </div>`;
 
   if (!prof.materiel.length) {
@@ -805,7 +848,8 @@ function updateBadge() {
 
 function itemRow(it) {
   const checked = isChecked(it.key);
-  const detail = it.detail || (it.manual ? 'Ajout perso' : (it.count > 1 ? '×' + it.count + ' repas' : '1 repas'));
+  let detail = it.detail || (it.manual ? 'Ajout perso' : (it.count > 1 ? '×' + it.count + ' repas' : '1 repas'));
+  if (!it.manual && state.profile.saison && deSaison(BY_ID[it.key.slice(2)])) detail += ' · 🌱 de saison';
   return `
     <li class="item-row">
       <label class="item${checked ? ' checked' : ''}">
@@ -1214,6 +1258,11 @@ function renderMateriel() {
       </div>
     </fieldset>
 
+    <section class="section" aria-labelledby="h-saison">
+      <h2 id="h-saison">Produits de saison</h2>
+      <label class="switch-row"><span>Privilégier les produits de saison<small>Fruits et légumes frais proposés uniquement en saison (on est en ${MOIS_NOMS[MOIS - 1]}). Surgelés et conserves restent disponibles toute l’année.</small></span><input type="checkbox" class="switch" role="switch" id="sw-saison"${p.saison ? ' checked' : ''}></label>
+    </section>
+
     <section class="section" aria-labelledby="h-nb">
       <h2 id="h-nb">Nombre de repas à planifier</h2>
       <div class="stepper">
@@ -1246,7 +1295,7 @@ function renderMateriel() {
       <button type="button" class="btn btn-danger" data-act="reset"><span aria-hidden="true">🗑</span> Tout effacer et recommencer</button>
     </section>
 
-    <p class="footer-note">Assiette Express · ${FOODS.length} aliments zéro cuisine · v1.1</p>`;
+    <p class="footer-note">Assiette Express · ${FOODS.length} aliments zéro cuisine · v1.2</p>`;
   renderStoreList();
 }
 
@@ -1276,6 +1325,12 @@ panelMateriel.addEventListener('change', e => {
     toast(ENERGIES[t.value].e + ' ' + ENERGIES[t.value].n + ' activée');
   } else if (t.id === 'nb-range') {
     setNb(parseInt(t.value, 10));
+  } else if (t.id === 'sw-saison') {
+    state.profile.saison = t.checked;
+    save();
+    renderSemaine();
+    renderCourses();
+    toast(t.checked ? '🌱 Produits de saison privilégiés' : 'Produits de saison : désactivé');
   } else if (t.id === 'sw-big') {
     state.ui.bigText = t.checked; save(); applyUI();
   } else if (t.id === 'sw-contrast') {
