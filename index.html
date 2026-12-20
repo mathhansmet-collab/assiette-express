@@ -421,6 +421,7 @@ function defaultState() {
     plan: [],
     planSig: '',
     courses: { checked: {}, manual: [] },
+    store: { indispo: [] },
     ui: { bigText: false, contrast: false, oneHand: true, tab: 'semaine', lastRayon: R.EP, coursesView: 'jour' }
   };
 }
@@ -444,6 +445,9 @@ function load() {
       d.courses.manual = Array.isArray(s.courses.manual) ? s.courses.manual.filter(m => m && m.id && m.label).map(m => ({
         id: String(m.id), label: String(m.label).slice(0, 80), rayon: RAYON_IDS.includes(m.rayon) ? m.rayon : R.EP
       })) : [];
+    }
+    if (s.store && Array.isArray(s.store.indispo)) {
+      d.store.indispo = s.store.indispo.filter(id => BY_ID[id]);
     }
     if (s.ui) {
       d.ui.bigText = !!s.ui.bigText;
@@ -503,7 +507,10 @@ function profileSig() {
   return [p.materiel.slice().sort().join(','), p.energie, p.nbRepas].join('|');
 }
 
+function isIndispo(id) { return state.store.indispo.includes(id); }
+
 function compatible(food) {
+  if (isIndispo(food.id)) return false; // marqué « introuvable » dans mon magasin
   if (food.brique === 'bonus') return true; // un fruit ou un yaourt ne demande aucun matériel
   const p = state.profile;
   const matOk = food.materiel.some(m => p.materiel.includes(m));
@@ -565,7 +572,7 @@ function generatePlan() {
   }
   const miss = missingBricks();
   if (miss.length) {
-    toast('Pas assez d’aliments compatibles (' + miss.map(k => BRIQUES[k].n).join(', ') + '). Ajoute du matériel ou passe en énergie normale.');
+    toast('Pas assez d’aliments compatibles (' + miss.map(k => BRIQUES[k].n).join(', ') + '). Ajoute du matériel, passe en énergie normale ou remets des produits « introuvables ».');
     return false;
   }
   if (state.plan.some(m => m.mange) && !confirm('Créer un nouveau menu ? Les repas cochés « mangés » seront remis à zéro.')) return false;
@@ -807,8 +814,61 @@ function itemRow(it) {
         <span class="em" aria-hidden="true">${it.emoji}</span>
         <span class="txt"><span class="label">${esc(it.label)}</span><small>${detail}</small></span>
       </label>
+      ${it.manual ? '' : `<button type="button" class="icon-btn" data-act="introuvable" data-food="${esc(it.key.slice(2))}" title="Introuvable dans mon magasin" aria-label="Introuvable en magasin : ${esc(it.label)}"><span aria-hidden="true">🚫</span></button>`}
       ${it.manual ? `<button type="button" class="icon-btn" data-act="del-manual" data-id="${esc(it.id)}" aria-label="Supprimer ${esc(it.label)}"><span aria-hidden="true">✕</span></button>` : ''}
     </li>`;
+}
+
+/* « Introuvable » : le produit est retiré de mon magasin et remplacé dans les repas */
+function markIntrouvable(id) {
+  const food = BY_ID[id];
+  if (!food) return;
+  if (!isIndispo(id)) state.store.indispo.push(id);
+  delete state.courses.checked['f:' + id];
+  const k = BK[food.brique];
+  const replaced = [];
+  let stuck = 0;
+  state.plan.forEach(m => {
+    if (m[k] !== id) return;
+    let list = pool(k);
+    if (k === 'l') list = easyIfNeeded(list, BY_ID[m.p], BY_ID[m.f]);
+    if (k === 'p') list = easyIfNeeded(list, BY_ID[m.f], BY_ID[m.l]);
+    if (k === 'f') list = easyIfNeeded(list, BY_ID[m.p], BY_ID[m.l]);
+    const next = pick(list, usageFrom(state.plan), [id]);
+    if (next && next.id !== id) { m[k] = next.id; replaced.push(next.nom); }
+    else if (k === 'b') { m.b = null; }
+    else stuck++;
+  });
+  save();
+  renderSemaine();
+  renderCourses();
+  renderStoreList();
+  let msg = '🚫 « ' + food.nom + ' » ne sera plus proposé.';
+  if (replaced.length) msg += ' Remplacé par : ' + Array.from(new Set(replaced)).join(', ') + '.';
+  if (stuck) msg += ' ⚠️ Aucun remplaçant compatible pour ' + plural(stuck, 'repas', 'repas') + '.';
+  toast(msg);
+  focusSel('#add-input');
+}
+
+function restoreIndispo(id) {
+  state.store.indispo = state.store.indispo.filter(x => x !== id);
+  save();
+  renderStoreList();
+  renderSemaine();
+  const f = BY_ID[id];
+  if (f) toast('↩️ « ' + f.nom + ' » est de nouveau proposé');
+}
+
+function renderStoreList() {
+  const box = document.getElementById('store-list');
+  if (!box) return;
+  const ids = state.store.indispo;
+  box.innerHTML = ids.length
+    ? '<ul class="items">' + ids.map(id => {
+        const f = BY_ID[id];
+        return `<li class="item-row"><span class="item" style="cursor:default"><span class="em" aria-hidden="true">${f.emoji}</span><span class="txt"><span class="label">${esc(f.courses)}</span><small>${esc(BRIQUES[BK[f.brique]].n)} · ${esc(f.rayon)}</small></span></span><button type="button" class="btn" data-act="restore" data-food="${esc(id)}" aria-label="Remettre ${esc(f.nom)} dans les propositions">↩️ Remettre</button></li>`;
+      }).join('') + '</ul>'
+    : '<p class="hint" style="margin:0">Aucun pour l’instant. Dans « Mes courses », touche 🚫 à côté d’un produit que ton magasin n’a pas : il sera remplacé automatiquement.</p>';
 }
 
 /* Vue « par jour » : une section par repas avec ses ingrédients */
@@ -962,6 +1022,10 @@ panelCourses.addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const act = btn.dataset.act;
+  if (act === 'introuvable') {
+    markIntrouvable(btn.dataset.food);
+    return;
+  }
   if (act === 'view') {
     state.ui.coursesView = btn.dataset.view === 'rayon' ? 'rayon' : 'jour';
     save();
@@ -1170,13 +1234,20 @@ function renderMateriel() {
       <label class="switch-row"><span>Mode une main<small>Sur téléphone, les boutons principaux restent en bas, sous le pouce.</small></span><input type="checkbox" class="switch" role="switch" id="sw-onehand"${ui.oneHand ? ' checked' : ''}></label>
     </section>
 
+    <section class="section" aria-labelledby="h-store">
+      <h2 id="h-store">Introuvables dans mon magasin</h2>
+      <p class="hint">Ces produits ne sont plus proposés dans tes menus.</p>
+      <div id="store-list"></div>
+    </section>
+
     <section class="section" aria-labelledby="h-data">
       <h2 id="h-data">Mes données</h2>
       <p class="hint">Tout est enregistré uniquement dans ce navigateur (localStorage) : aucun compte, aucun serveur. L’appli fonctionne aussi hors-ligne.</p>
       <button type="button" class="btn btn-danger" data-act="reset"><span aria-hidden="true">🗑</span> Tout effacer et recommencer</button>
     </section>
 
-    <p class="footer-note">Assiette Express · ${FOODS.length} aliments zéro cuisine · v1.0</p>`;
+    <p class="footer-note">Assiette Express · ${FOODS.length} aliments zéro cuisine · v1.1</p>`;
+  renderStoreList();
 }
 
 function setNb(n) {
@@ -1220,6 +1291,7 @@ panelMateriel.addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (!btn) return;
   const act = btn.dataset.act;
+  if (act === 'restore') { restoreIndispo(btn.dataset.food); focusSel('#h-store'); return; }
   if (act === 'nb-minus') setNb(state.profile.nbRepas - 1);
   else if (act === 'nb-plus') setNb(state.profile.nbRepas + 1);
   else if (act === 'reset') {
