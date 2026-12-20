@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#B84A2A">
+<meta name="description" content="Assiette Express : des repas équilibrés sans cuisiner. 1 protéine + 1 légume + 1 féculent, liste de courses automatique, 100 % hors-ligne.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Assiette">
+<title>Assiette Express</title>
+<style>
+/* ============ THÈME ============ */
+:root{
+  --bg:#FBF6EF;--surface:#FFFFFF;--surface-2:#F4ECE2;--text:#2B2420;--muted:#65594F;--border:#E4D6C8;
+  --accent:#B84A2A;--accent-ink:#FFFFFF;--accent-soft:#FBE3D8;
+  --ok:#2F6B4C;--ok-ink:#FFFFFF;--ok-soft:#E1F0E6;
+  --prot:#A8401F;--prot-soft:#FBE3D8;--leg:#2F6B4C;--leg-soft:#E1F0E6;
+  --fec:#7F5606;--fec-soft:#FBEFD3;--bonus:#6E4596;--bonus-soft:#EEE5F7;
+  --help:#FFD43B;--help-ink:#1A1300;--danger:#B3261E;
+  --focus:#1F5FBF;--radius:18px;--tap:3.5rem;--nav-h:4.5rem;
+  --shadow:0 1px 2px rgba(60,40,20,.06),0 6px 20px rgba(60,40,20,.08);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#1A1614;--surface:#25201D;--surface-2:#302925;--text:#F4ECE4;--muted:#C9BCB0;--border:#41372F;
+    --accent:#F08A63;--accent-ink:#1A1614;--accent-soft:#3D2A22;
+    --ok:#7CC79A;--ok-ink:#10241A;--ok-soft:#1F3328;
+    --prot:#F4A086;--prot-soft:#3A2620;--leg:#86CFA3;--leg-soft:#1E3127;
+    --fec:#E9BE5F;--fec-soft:#3A2F17;--bonus:#C7A6EA;--bonus-soft:#2F2540;
+    --danger:#FF8A80;--focus:#8AB8FF;--shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+  }
+}
+body.contrast{
+  --bg:#000;--surface:#000;--surface-2:#111;--text:#FFF;--muted:#FFF;--border:#FFF;
+  --accent:#FFE14D;--accent-ink:#000;--accent-soft:#2A2400;
+  --ok:#7CFFB2;--ok-ink:#000;--ok-soft:#002A14;
+  --prot:#FFB199;--prot-soft:#000;--leg:#7CFFB2;--leg-soft:#000;--fec:#FFE14D;--fec-soft:#000;--bonus:#E2C6FF;--bonus-soft:#000;
+  --danger:#FF8A80;--focus:#00E5FF;--shadow:none;
+}
+body.contrast .meal,body.contrast .section,body.contrast .item,body.contrast .opt-body,body.contrast .btn,body.contrast .brick,body.contrast .tabs{border-width:3px!important;border-style:solid}
+body.contrast .brick{border-color:var(--x)}
+html.big{font-size:125%}
+
+/* ============ BASE ============ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:1rem;line-height:1.45;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI Rounded",system-ui,sans-serif;line-height:1.2;margin:0}
+h1{font-size:1.6rem;font-weight:850}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+[hidden]{display:none!important}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-100px;z-index:200;background:var(--accent);color:var(--accent-ink);padding:12px 18px;border-radius:12px;font-weight:800;text-decoration:none}
+.skip:focus{top:12px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* ============ EN-TÊTE & ONGLETS ============ */
+.topbar{position:sticky;top:0;z-index:30;background:var(--bg)}
+.app-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;max-width:980px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;font-weight:850;font-size:1.25rem}
+.brand svg{flex:none}
+.quick{display:flex;gap:8px}
+.quick button{min-width:3rem;min-height:3rem;border-radius:14px;border:2px solid var(--border);background:var(--surface);font-weight:850;font-size:1.05rem;cursor:pointer}
+.quick button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(3,1fr);height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 18px rgba(0,0,0,.06)}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border:0;color:var(--muted);font-weight:750;font-size:.8rem;cursor:pointer;padding:4px}
+.tab .ico{font-size:1.55rem;line-height:1}
+.tab[aria-selected="true"]{color:var(--accent)}
+.tab[aria-selected="true"]::before{content:"";position:absolute;top:0;left:22%;right:22%;height:4px;border-radius:0 0 4px 4px;background:var(--accent)}
+.badge-count{position:absolute;top:6px;left:calc(50% + 8px);min-width:1.4rem;height:1.4rem;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:.75rem;font-weight:850;display:grid;place-items:center}
+
+@media (min-width:800px){
+  .tabs{position:static;display:flex;justify-content:center;gap:8px;height:auto;padding:4px 16px 10px;background:var(--bg);border-top:0;border-bottom:1px solid var(--border);box-shadow:none}
+  .tab{flex-direction:row;gap:8px;font-size:1rem;padding:10px 20px;border-radius:999px;min-height:3rem}
+  .tab .ico{font-size:1.25rem}
+  .tab[aria-selected="true"]{background:var(--accent-soft)}
+  .tab[aria-selected="true"]::before{display:none}
+  .badge-count{position:static;margin-left:2px}
+}
+
+/* ============ MISE EN PAGE ============ */
+main{max-width:980px;margin:0 auto;padding:12px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 28px)}
+body.one-hand main{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 110px)}
+@media (min-width:800px){main,body.one-hand main{padding-bottom:56px}}
+main:focus{outline:none}
+.panel-head{margin:6px 0 14px}
+.sub{margin:4px 0 0;color:var(--muted);font-weight:600}
+.hint{color:var(--muted);margin:4px 0 12px;font-size:.95rem}
+
+/* ============ BOUTONS ============ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap);padding:0 18px;border-radius:16px;border:2px solid var(--border);background:var(--surface);color:var(--text);font-weight:800;font-size:1.02rem;cursor:pointer;text-align:center;line-height:1.15;touch-action:manipulation}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);box-shadow:var(--shadow)}
+.btn-help{background:var(--help);color:var(--help-ink);border-color:var(--help);box-shadow:var(--shadow)}
+.btn-danger{color:var(--danger);border-color:var(--danger)}
+.btn-block{width:100%}
+.btn-eat[aria-pressed="true"]{background:var(--ok);color:var(--ok-ink);border-color:var(--ok)}
+.icon-btn{flex:none;width:3rem;height:3rem;display:grid;place-items:center;border-radius:14px;border:2px solid var(--border);background:var(--surface);font-size:1.3rem;cursor:pointer;touch-action:manipulation}
+.icon-btn:active{transform:scale(.96)}
+
+.actions{display:grid;gap:10px;margin:0 0 16px}
+.actions.duo{grid-template-columns:1.25fr 1fr}
+@media (max-width:799px){
+  body.one-hand .primary-dock{position:fixed;left:12px;right:12px;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 10px);z-index:35;margin:0}
+  body.one-hand .primary-dock .btn{box-shadow:0 8px 24px rgba(0,0,0,.18)}
+}
+
+/* ============ BANDEAUX ============ */
+.notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--fec-soft);border:2px solid var(--fec);margin-bottom:14px;font-weight:650}
+.notice p{margin:0;flex:1 1 220px}
+.warn{margin:0;padding:8px 12px;border-radius:12px;background:var(--fec-soft);color:var(--text);font-weight:650;font-size:.92rem}
+.progress-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:14px}
+.progress-label{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px;font-weight:650}
+.progress{height:14px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--border)}
+.progress span{display:block;height:100%;background:var(--ok);border-radius:999px;transition:width .3s}
+.empty{text-align:center;padding:28px 18px;background:var(--surface);border:2px dashed var(--border);border-radius:var(--radius)}
+.empty-ico{font-size:3rem}
+.empty h2{margin:6px 0 8px;font-size:1.3rem}
+.empty p{margin:0 auto;max-width:34rem;color:var(--muted)}
+
+/* ============ CARTES REPAS ============ */
+.meals{display:grid;gap:14px}
+@media (min-width:800px){.meals{grid-template-columns:1fr 1fr}}
+.meal{display:flex;flex-direction:column;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.meal.eaten{opacity:.72}
+.meal-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.meal-day{font-size:1.2rem;font-weight:850}
+.meal-num{color:var(--muted);font-weight:700;font-size:.85rem;white-space:nowrap}
+.eaten-tag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--ok);color:var(--ok-ink);font-size:.75rem;vertical-align:middle}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:5px 10px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-size:.8rem;font-weight:750;border:1px solid transparent}
+.chip.time{background:var(--surface-2);color:var(--text)}
+body.contrast .chip{border-color:currentColor}
+.bricks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.brick{--x:var(--muted);--x-soft:var(--surface-2);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:14px;background:var(--x-soft);border-left:6px solid var(--x)}
+.brick.prot{--x:var(--prot);--x-soft:var(--prot-soft)}
+.brick.leg{--x:var(--leg);--x-soft:var(--leg-soft)}
+.brick.fec{--x:var(--fec);--x-soft:var(--fec-soft)}
+.brick.bonus{--x:var(--bonus);--x-soft:var(--bonus-soft)}
+.brick .em{font-size:1.6rem;line-height:1;width:2rem;text-align:center;flex:none}
+.brick .txt{flex:1;display:flex;flex-direction:column;min-width:0}
+.brick .lbl{font-size:.72rem;font-weight:850;letter-spacing:.05em;text-transform:uppercase;color:var(--x)}
+.brick .name{font-weight:700}
+.tip{background:var(--surface-2);border-radius:14px;padding:10px 12px;font-size:.95rem}
+body.contrast .tip{border:2px solid var(--border)}
+.tip p{margin:0}
+.tip p+p{margin-top:6px}
+.meal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* ============ COURSES ============ */
+.add{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:6px}
+.add-row{display:grid;grid-template-columns:1fr auto;gap:8px}
+@media (min-width:640px){.add{grid-template-columns:1fr auto auto}.add-row{display:contents}}
+.field{min-height:var(--tap);border-radius:14px;border:2px solid var(--border);background:var(--surface);padding:0 14px;font-size:1.05rem;width:100%}
+.rayon h2{display:flex;align-items:center;gap:8px;font-size:1.1rem;margin:20px 0 8px}
+.rayon .count{margin-left:auto;color:var(--muted);font-size:.9rem;font-weight:700}
+.items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.item-row{display:flex;gap:8px;align-items:stretch}
+.item{position:relative;flex:1;display:flex;align-items:center;gap:12px;min-height:4rem;padding:10px 14px;background:var(--surface);border:2px solid var(--border);border-radius:16px;cursor:pointer;font-size:1.06rem;font-weight:650;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.item input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.item:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.box{flex:none;width:2rem;height:2rem;border-radius:10px;border:3px solid var(--muted);display:grid;place-items:center;font-weight:900;color:transparent}
+.item .em{font-size:1.3rem;flex:none}
+.item .txt{flex:1;min-width:0}
+.item small{display:block;color:var(--muted);font-size:.85rem;font-weight:650}
+.item.checked{background:var(--surface-2)}
+.item.checked .box{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}
+.item.checked .box::after{content:"✓"}
+.item.checked .label{text-decoration:line-through;color:var(--muted)}
+.item-row .icon-btn{height:auto;min-height:4rem}
+.row-end{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+
+/* ============ RÉGLAGES ============ */
+.section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:0 0 14px}
+fieldset.section{min-width:0}
+.section h2,.section legend{font-size:1.15rem;font-weight:850;font-family:ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;padding:0}
+.section legend{float:left;width:100%}
+.section legend+*{clear:both}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:10px}
+.opt-grid.energy{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+.opt{position:relative;display:block;cursor:pointer}
+.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt-body{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:7.2rem;padding:14px 10px;text-align:center;border:2px solid var(--border);border-radius:16px;background:var(--surface);font-weight:750;transition:background .15s,border-color .15s}
+.energy .opt-body{align-items:flex-start;text-align:left;padding:14px 16px}
+.opt-ico{font-size:2rem;line-height:1}
+.opt-desc{font-weight:550;font-size:.88rem;color:var(--muted)}
+.opt input:checked+.opt-body{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt input:checked+.opt-body::after{content:"✓";position:absolute;top:8px;right:10px;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:900;font-size:.9rem}
+.opt input:focus-visible+.opt-body{outline:3px solid var(--focus);outline-offset:3px}
+.stepper{display:flex;align-items:center;gap:14px;margin:6px 0 10px}
+.stepper output{font-size:2.2rem;font-weight:850;min-width:3ch;text-align:center;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+.stepper .icon-btn{width:3.5rem;height:3.5rem;font-size:1.7rem;font-weight:800}
+input[type=range]{width:100%;accent-color:var(--accent);height:2.4rem}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid var(--border);cursor:pointer}
+.switch-row:first-of-type{border-top:0}
+.switch-row span{display:flex;flex-direction:column;font-weight:750}
+.switch-row small{font-weight:550;color:var(--muted)}
+.switch{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:3.6rem;height:2.1rem;border-radius:999px;background:var(--surface-2);border:2px solid var(--muted);cursor:pointer;margin:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:1.4rem;height:1.4rem;border-radius:50%;background:var(--muted);transition:transform .2s}
+.switch:checked{background:var(--accent);border-color:var(--accent)}
+.switch:checked::after{transform:translateX(1.45rem);background:var(--accent-ink)}
+.footer-note{text-align:center;color:var(--muted);font-size:.85rem;margin:18px 0 0}
+
+/* ============ TOAST ============ */
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 92px);transform:translateX(-50%) translateY(10px);z-index:90;max-width:min(92vw,30rem);padding:12px 18px;border-radius:14px;background:var(--text);color:var(--bg);font-weight:750;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (min-width:800px){.toast{bottom:28px}}
+
+/* ============ MODALE COUP DE MAIN ============ */
+.modal{position:fixed;inset:0;z-index:150;background:#000;color:#FFF;display:flex;flex-direction:column;gap:22px;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px);overflow:auto}
+.modal-top{display:flex;justify-content:flex-end}
+.modal .btn{background:#FFE14D;color:#000;border:3px solid #FFE14D;min-height:4rem;font-size:1.2rem}
+.modal .btn.ghost{background:#000;color:#FFF;border-color:#FFF}
+.modal-msg{margin:0;font-size:clamp(2.1rem,8.5vw,4.4rem);font-weight:900;line-height:1.15;flex:1 0 auto;display:flex;align-items:center}
+.modal-item{margin:0;font-size:clamp(1.8rem,7vw,3.6rem);font-weight:900;line-height:1.15;color:#FFE14D;border:4px solid #FFE14D;border-radius:20px;padding:14px 18px}
+.modal-controls{display:grid;gap:10px}
+.modal-controls label{font-size:1.1rem;font-weight:800}
+.modal select{min-height:4rem;font-size:1.2rem;border-radius:14px;border:3px solid #FFF;background:#111;color:#FFF;padding:0 12px;width:100%}
+.modal :focus-visible{outline:4px solid #00E5FF;outline-offset:3px}
+body.modal-open{overflow:hidden}
+</style>
+</head>
+<body class="one-hand">
+<a class="skip" href="#main">Aller au contenu</a>
+
+<div class="topbar">
+  <header class="app-header">
+    <div class="brand">
+      <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="var(--accent)"/>
+        <circle cx="20" cy="20" r="14.5" fill="#FBF6EF"/>
+        <path d="M20 20 L20 8 A12 12 0 0 1 30.39 26 Z" fill="#E07A5F" stroke="#FBF6EF" stroke-width="1.4"/>
+        <path d="M20 20 L30.39 26 A12 12 0 0 1 9.61 26 Z" fill="#5FA37A" stroke="#FBF6EF" stroke-width="1.4"/>
+        <path d="M20 20 L9.61 26 A12 12 0 0 1 20 8 Z" fill="#E8B04B" stroke="#FBF6EF" stroke-width="1.4"/>
+      </svg>
+      <span>Assiette Express</span>
+    </div>
+    <div class="quick" role="group" aria-label="Confort de lecture">
+      <button type="button" id="q-big" aria-pressed="false" title="Grand texte"><span aria-hidden="true">A+</span><span class="sr-only">Grand texte</span></button>
+      <button type="button" id="q-contrast" aria-pressed="false" title="Contraste élevé"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style="vertical-align:middle"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12 2.5a9.5 9.5 0 0 1 0 19z" fill="currentColor"/></svg><span class="sr-only">Contraste élevé</span></button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections de l’application" id="tabs">
+    <button type="button" class="tab" role="tab" id="tab-semaine" data-tab="semaine" aria-controls="panel-semaine" aria-selected="true">
+      <span class="ico" aria-hidden="true">📅</span><span>Ma Semaine</span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-courses" data-tab="courses" aria-controls="panel-courses" aria-selected="false" tabindex="-1">
+      <span class="ico" aria-hidden="true">🛒</span><span>Mes Courses</span>
+      <span class="badge-count" id="badge" aria-hidden="true" hidden>0</span><span class="sr-only" id="badge-sr"></span>
+    </button>
+    <button type="button" class="tab" role="tab" id="tab-materiel" data-tab="materiel" aria-controls="panel-materiel" aria-selected="false" tabindex="-1">
+      <span class="ico" aria-hidden="true">⚙️</span><span>Mon Matériel</span>
+    </button>
+  </nav>
+</div>
+
+<main id="main" tabindex="-1">
+  <section id="panel-semaine" role="tabpanel" aria-labelledby="tab-semaine"></section>
+  <section id="panel-courses" role="tabpanel" aria-labelledby="tab-courses" hidden></section>
+  <section id="panel-materiel" role="tabpanel" aria-labelledby="tab-materiel" hidden></section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="help-msg" hidden>
+  <div class="modal-top"><button type="button" class="btn ghost" id="help-close">✕ Fermer</button></div>
+  <p class="modal-msg" id="help-msg">Bonjour, pourriez-vous m’aider à attraper cet article en hauteur&nbsp;?</p>
+  <p class="modal-item" id="help-item" hidden></p>
+  <div class="modal-controls">
+    <label for="help-select">Article concerné (optionnel)</label>
+    <select id="help-select"></select>
+    <button type="button" class="btn" id="help-thanks">🙏 Afficher « Merci »</button>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* =====================================================================
+   1. RÉFÉRENTIELS
+   ===================================================================== */
+const STORE_KEY = 'assietteExpress.v1';
+
+const R = { FR: 'Frais', FL: 'Fruits & Légumes', SU: 'Surgelés', EP: 'Épicerie', BO: 'Boulangerie' };
+const RAYONS = [
+  { id: R.FR, e: '🧊' },
+  { id: R.FL, e: '🥕' },
+  { id: R.SU, e: '❄️' },
+  { id: R.EP, e: '🥫' },
+  { id: R.BO, e: '🥖' }
+];
+const RAYON_IDS = RAYONS.map(r => r.id);
+
+const MATERIEL = [
+  { id: 'froid',      e: '🥗', n: 'Sans cuisson / Froid',     d: 'Assemblage, rien à chauffer' },
+  { id: 'micro',      e: '⏲️', n: 'Micro-ondes',              d: 'Sachets et bocaux 2 min' },
+  { id: 'plancha',    e: '🍳', n: 'Plancha',                  d: 'Cuisson express 5–10 min' },
+  { id: 'airfryer',   e: '🌀', n: 'Airfryer',                 d: 'Sans surveillance' },
+  { id: 'bouilloire', e: '☕', n: 'Bouilloire / Grille-pain', d: 'Eau chaude et toasts' }
+];
+const MAT_BY_ID = Object.fromEntries(MATERIEL.map(m => [m.id, m]));
+
+const ENERGIES = {
+  basse:   { e: '🔋', n: 'Énergie basse',   s: 'Zéro effort', d: 'Assemblage à froid ou moins de 2 min au micro-ondes. Zéro découpe.' },
+  normale: { e: '⚡', n: 'Énergie normale', s: 'Rapide',      d: 'Autorise les cuissons express sans surveillance : 5 à 10 min à la plancha ou à l’airfryer.' }
+};
+
+const BRIQUES = {
+  p: { n: 'Protéine',      cls: 'prot' },
+  l: { n: 'Légume',        cls: 'leg' },
+  f: { n: 'Féculent',      cls: 'fec' },
+  b: { n: 'Bonus énergie', cls: 'bonus' }
+};
+const BK = { proteine: 'p', legume: 'l', feculent: 'f', bonus: 'b' };
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+
+/* =====================================================================
+   2. BASE D’ALIMENTS « ZÉRO CUISINE » (67 produits)
+   Champs : id, brique, emoji, nom, courses (nom en rayon, version sans effort),
+   materiel (un seul suffit), effort (1 = zéro effort, 2 = cuisson express),
+   actif (min de travail réel), attente (min sans surveillance), rayon, astuce, tags
+   ===================================================================== */
+function A(id, brique, emoji, nom, courses, materiel, effort, actif, attente, rayon, astuce, tags) {
+  return { id, brique, emoji, nom, courses, materiel, effort, actif, attente, rayon, astuce, tags };
+}
+const FOODS = [
+  /* ---------- PROTÉINES ---------- */
+  A('thon', 'proteine', '🐟', 'Thon au naturel', 'Thon au naturel (boîte)', ['froid'], 1, 1, 0, R.EP, 'boîte de thon égouttée', ['prot']),
+  A('maquereau', 'proteine', '🐟', 'Maquereau à la moutarde', 'Filets de maquereau à la moutarde (boîte)', ['froid'], 1, 1, 0, R.EP, 'boîte de maquereau à ouvrir', ['prot', 'omega3']),
+  A('sardines', 'proteine', '🐟', 'Sardines à l’huile d’olive', 'Sardines sans arêtes à l’huile d’olive (boîte)', ['froid'], 1, 1, 0, R.EP, 'sardines écrasées à la fourchette', ['prot', 'omega3', 'calcium']),
+  A('oeufs', 'proteine', '🥚', 'Œufs durs', 'Œufs durs déjà cuits et écalés (sachet)', ['froid'], 1, 0, 0, R.FR, '2 œufs durs écalés, prêts à croquer', ['prot', 'vege']),
+  A('poulet-cuit', 'proteine', '🍗', 'Aiguillettes de poulet rôti', 'Aiguillettes de poulet déjà cuites (barquette)', ['froid', 'micro'], 1, 1, 0, R.FR, 'aiguillettes de poulet froides ou 1 min au micro-ondes', ['prot']),
+  A('jambon', 'proteine', '🥓', 'Jambon blanc', 'Jambon blanc découenné dégraissé (tranches)', ['froid'], 1, 0, 0, R.FR, '2 tranches de jambon roulées', ['prot']),
+  A('saumon-fume', 'proteine', '🍣', 'Saumon fumé', 'Saumon fumé (tranches)', ['froid'], 1, 0, 0, R.FR, 'tranches de saumon fumé', ['prot', 'omega3']),
+  A('surimi', 'proteine', '🦀', 'Bâtonnets de surimi', 'Bâtonnets de surimi (sachet)', ['froid'], 1, 0, 0, R.FR, 'bâtonnets de surimi', ['prot']),
+  A('crevettes', 'proteine', '🍤', 'Crevettes décortiquées', 'Crevettes cuites décortiquées (barquette)', ['froid'], 1, 1, 0, R.FR, 'crevettes décortiquées prêtes à manger', ['prot']),
+  A('pois-chiches', 'proteine', '🫘', 'Pois chiches', 'Pois chiches déjà cuits (boîte ou bocal)', ['froid', 'micro'], 1, 1, 0, R.EP, 'pois chiches rincés, froids ou 1 min au micro-ondes', ['prot', 'fibres', 'vege']),
+  A('houmous', 'proteine', '🥣', 'Houmous', 'Houmous nature (pot)', ['froid'], 1, 0, 0, R.FR, '2 belles cuillères de houmous', ['prot', 'fibres', 'vege']),
+  A('mozza', 'proteine', '🧀', 'Billes de mozzarella', 'Billes de mozzarella (sachet)', ['froid'], 1, 0, 0, R.FR, 'billes de mozzarella égouttées', ['prot', 'calcium', 'vege']),
+  A('feta', 'proteine', '🧀', 'Feta en dés', 'Feta déjà coupée en dés (barquette)', ['froid'], 1, 0, 0, R.FR, 'dés de feta parsemés', ['prot', 'calcium', 'vege']),
+  A('haricots-rouges', 'proteine', '🫘', 'Haricots rouges', 'Haricots rouges déjà cuits (boîte)', ['froid', 'micro'], 1, 1, 0, R.EP, 'haricots rouges rincés, froids ou 1 min au micro-ondes', ['prot', 'fibres', 'vege', 'fer']),
+  A('saumon-pave', 'proteine', '🐟', 'Pavé de saumon', 'Pavés de saumon surgelés (individuels)', ['airfryer', 'plancha'], 2, 1, 12, R.SU, 'pavé de saumon 12 min à l’airfryer (ou 8 min à la plancha)', ['prot', 'omega3']),
+  A('steak', 'proteine', '🥩', 'Steak haché', 'Steaks hachés 5 % MG', ['plancha', 'airfryer'], 2, 1, 6, R.FR, 'steak haché 3 min de chaque côté à la plancha', ['prot', 'fer']),
+  A('galette-vege', 'proteine', '🌱', 'Galette végétale', 'Galettes végétales soja-légumes (prêtes à dorer)', ['plancha', 'airfryer', 'micro'], 2, 1, 6, R.FR, 'galette végétale 3 min par face à la plancha (ou 8 min à l’airfryer)', ['prot', 'vege', 'fibres']),
+  A('falafels', 'proteine', '🧆', 'Falafels', 'Falafels surgelés', ['airfryer'], 2, 1, 10, R.SU, 'falafels 10 min à l’airfryer, sans décongeler', ['prot', 'fibres', 'vege']),
+  A('poulet-cru', 'proteine', '🍗', 'Aiguillettes de poulet grillées', 'Aiguillettes de poulet crues prêtes à griller', ['plancha'], 2, 1, 8, R.FR, 'aiguillettes 8 min à la plancha en les retournant une fois', ['prot']),
+  A('saucisses', 'proteine', '🌭', 'Saucisses de volaille', 'Saucisses de volaille (barquette)', ['plancha', 'airfryer'], 2, 1, 10, R.FR, 'saucisses 10 min à l’airfryer ou à la plancha', ['prot']),
+  A('poisson-pane', 'proteine', '🐠', 'Poisson pané', 'Filets de poisson pané surgelés', ['airfryer'], 2, 1, 12, R.SU, 'poisson pané 12 min à l’airfryer, croustillant', ['prot']),
+
+  /* ---------- LÉGUMES ---------- */
+  A('tomates-cerises', 'legume', '🍅', 'Tomates cerises', 'Tomates cerises (barquette)', ['froid'], 1, 1, 0, R.FL, 'tomates cerises rincées', ['fibres']),
+  A('carottes-rapees', 'legume', '🥕', 'Carottes râpées', 'Carottes râpées prêtes à manger (barquette)', ['froid'], 1, 0, 0, R.FL, 'carottes râpées en barquette', ['fibres']),
+  A('salade', 'legume', '🥬', 'Salade verte', 'Salade lavée prête à consommer (sachet)', ['froid'], 1, 0, 0, R.FL, 'une poignée de salade en sachet', ['fibres']),
+  A('mini-concombres', 'legume', '🥒', 'Mini-concombres', 'Mini-concombres snacking (sachet)', ['froid'], 1, 0, 0, R.FL, 'mini-concombres croqués entiers', ['fibres']),
+  A('epinards-pousses', 'legume', '🌿', 'Pousses d’épinards', 'Pousses d’épinards lavées (sachet)', ['froid'], 1, 0, 0, R.FL, 'pousses d’épinards en lit de salade', ['fibres', 'fer']),
+  A('mais', 'legume', '🌽', 'Maïs doux', 'Maïs doux (petite boîte)', ['froid'], 1, 1, 0, R.EP, 'maïs égoutté', ['fibres']),
+  A('betteraves', 'legume', '🫜', 'Betteraves en dés', 'Betteraves cuites déjà en dés (sous vide)', ['froid'], 1, 0, 0, R.FL, 'dés de betterave', ['fibres']),
+  A('poivrons-grilles', 'legume', '🫑', 'Poivrons grillés', 'Poivrons grillés marinés (bocal)', ['froid'], 1, 1, 0, R.EP, 'poivrons grillés égouttés', ['fibres']),
+  A('artichauts', 'legume', '🌿', 'Cœurs d’artichaut', 'Cœurs d’artichaut (bocal)', ['froid'], 1, 1, 0, R.EP, 'cœurs d’artichaut égouttés', ['fibres']),
+  A('gaspacho', 'legume', '🥤', 'Gaspacho', 'Gaspacho (brique au rayon frais)', ['froid'], 1, 0, 0, R.FR, 'un grand verre de gaspacho bien frais', ['fibres']),
+  A('haricots-verts-bocal', 'legume', '🫛', 'Haricots verts', 'Haricots verts extra-fins (bocal)', ['froid', 'micro'], 1, 1, 0, R.EP, 'haricots verts égouttés, froids ou 2 min au micro-ondes', ['fibres']),
+  A('ratatouille', 'legume', '🍆', 'Ratatouille', 'Ratatouille cuisinée (bocal)', ['micro'], 1, 1, 2, R.EP, 'ratatouille 2 min au micro-ondes', ['fibres']),
+  A('veloute', 'legume', '🥣', 'Velouté de légumes', 'Velouté de légumes (brique)', ['micro'], 1, 0, 2, R.EP, 'un bol de velouté 2 min au micro-ondes', ['fibres']),
+  A('poelee', 'legume', '🥘', 'Poêlée de légumes', 'Poêlée de légumes surgelée (déjà coupée)', ['plancha', 'micro'], 2, 1, 8, R.SU, 'poêlée surgelée 8 min à la plancha, sans décongeler', ['fibres']),
+  A('courgettes', 'legume', '🥒', 'Courgettes grillées', 'Courgettes en rondelles surgelées', ['plancha', 'airfryer'], 2, 1, 8, R.SU, 'rondelles de courgette 8 min à la plancha', ['fibres']),
+  A('brocolis', 'legume', '🥦', 'Brocolis rôtis', 'Brocolis en fleurettes surgelés', ['airfryer', 'micro'], 2, 1, 10, R.SU, 'brocolis 10 min à l’airfryer avec un filet d’huile', ['fibres', 'calcium']),
+  A('haricots-vapeur', 'legume', '🫛', 'Haricots verts vapeur', 'Haricots verts surgelés en sachet vapeur micro-ondable', ['micro'], 2, 0, 6, R.SU, 'sachet vapeur 6 min au micro-ondes, sans l’ouvrir', ['fibres']),
+  A('epinards-palets', 'legume', '🥬', 'Épinards hachés', 'Épinards hachés surgelés en palets', ['micro'], 2, 1, 5, R.SU, 'palets d’épinards 5 min au micro-ondes', ['fibres', 'fer']),
+  A('champignons', 'legume', '🍄', 'Champignons poêlés', 'Champignons émincés surgelés', ['plancha'], 2, 1, 6, R.SU, 'champignons émincés 6 min à la plancha', ['fibres']),
+  A('poivrons-lanieres', 'legume', '🫑', 'Poivrons minute', 'Poivrons en lanières surgelés', ['plancha', 'airfryer'], 2, 1, 8, R.SU, 'lanières de poivron 8 min à la plancha', ['fibres']),
+  A('choux-bruxelles', 'legume', '🥬', 'Choux de Bruxelles rôtis', 'Choux de Bruxelles surgelés', ['airfryer'], 2, 1, 14, R.SU, 'choux de Bruxelles 14 min à l’airfryer', ['fibres']),
+
+  /* ---------- FÉCULENTS ---------- */
+  A('riz', 'feculent', '🍚', 'Riz complet', 'Riz complet en sachet micro-ondable (2 min)', ['micro'], 1, 0, 2, R.EP, 'sachet de riz 2 min au micro-ondes', ['lent', 'fibres']),
+  A('quinoa', 'feculent', '🌾', 'Quinoa', 'Quinoa en sachet micro-ondable (2 min)', ['micro'], 1, 0, 2, R.EP, 'sachet de quinoa 2 min au micro-ondes', ['lent', 'prot']),
+  A('ble', 'feculent', '🌾', 'Blé tendre', 'Blé tendre précuit en sachet micro-ondable (2 min)', ['micro'], 1, 0, 2, R.EP, 'sachet de blé 2 min au micro-ondes', ['lent']),
+  A('lentilles', 'feculent', '🫘', 'Lentilles cuisinées', 'Lentilles déjà cuites (bocal ou sachet)', ['froid', 'micro'], 1, 1, 0, R.EP, 'lentilles froides ou 1 min 30 au micro-ondes', ['lent', 'fibres', 'prot', 'fer']),
+  A('pain-complet', 'feculent', '🍞', 'Pain complet', 'Pain complet déjà tranché', ['froid', 'bouilloire'], 1, 0, 0, R.BO, '2 tranches de pain complet (grillées si tu veux)', ['lent', 'fibres']),
+  A('wraps', 'feculent', '🌯', 'Wrap complet', 'Tortillas de blé complet (wraps)', ['froid'], 1, 1, 0, R.EP, 'tout rouler dans une tortilla', ['fibres']),
+  A('pita', 'feculent', '🫓', 'Pain pita', 'Pains pita (sachet)', ['froid', 'bouilloire'], 1, 0, 0, R.BO, 'pain pita à garnir (1 min au grille-pain si tu veux)', []),
+  A('taboule', 'feculent', '🥗', 'Taboulé', 'Taboulé prêt à manger (barquette)', ['froid'], 1, 0, 0, R.FR, 'taboulé tout prêt', []),
+  A('couscous', 'feculent', '🍲', 'Semoule complète', 'Semoule de couscous complète', ['bouilloire'], 1, 1, 5, R.EP, 'semoule + eau bouillante, couvrir 5 min', ['lent', 'fibres']),
+  A('puree', 'feculent', '🥔', 'Purée minute', 'Purée en flocons (sachet)', ['bouilloire'], 1, 1, 0, R.EP, 'flocons + eau bouillante, on mélange : prêt', []),
+  A('vermicelles', 'feculent', '🍜', 'Vermicelles de riz', 'Vermicelles de riz fins', ['bouilloire'], 1, 1, 4, R.EP, 'vermicelles 4 min dans un bol d’eau bouillante', []),
+  A('grenailles', 'feculent', '🥔', 'Pommes de terre grenaille', 'Pommes de terre grenaille en sachet micro-ondable', ['micro'], 2, 0, 6, R.FL, 'sachet de grenailles 6 min au micro-ondes', ['fibres']),
+  A('gnocchis', 'feculent', '🥟', 'Gnocchis dorés', 'Gnocchis à poêler (sans cuisson à l’eau)', ['plancha', 'airfryer'], 2, 1, 8, R.FR, 'gnocchis 8 min à la plancha, sans eau', []),
+  A('potatoes', 'feculent', '🍟', 'Potatoes', 'Potatoes surgelées', ['airfryer'], 2, 1, 15, R.SU, 'potatoes 15 min à l’airfryer, en secouant une fois', []),
+  A('frites-patate-douce', 'feculent', '🍠', 'Frites de patate douce', 'Frites de patate douce surgelées', ['airfryer'], 2, 1, 15, R.SU, 'frites de patate douce 15 min à l’airfryer', ['lent', 'fibres']),
+
+  /* ---------- BONUS ÉNERGIE / GOURMANDISE ---------- */
+  A('banane', 'bonus', '🍌', 'Banane', 'Bananes', ['froid'], 1, 0, 0, R.FL, 'une banane', ['lent']),
+  A('skyr', 'bonus', '🥛', 'Skyr nature', 'Skyr nature (pots)', ['froid'], 1, 0, 0, R.FR, 'un pot de skyr', ['prot', 'calcium']),
+  A('compote', 'bonus', '🍎', 'Compote sans sucres ajoutés', 'Compotes sans sucres ajoutés (gourdes)', ['froid'], 1, 0, 0, R.EP, 'une gourde de compote', ['fibres']),
+  A('amandes', 'bonus', '🌰', 'Poignée d’amandes', 'Amandes nature (sachet)', ['froid'], 1, 0, 0, R.EP, 'une petite poignée d’amandes', ['fibres', 'lent']),
+  A('chocolat', 'bonus', '🍫', 'Chocolat noir 70 %', 'Chocolat noir 70 % (tablette)', ['froid'], 1, 0, 0, R.EP, '2 carreaux de chocolat noir', ['fer']),
+  A('clementines', 'bonus', '🍊', 'Clémentines', 'Clémentines (filet)', ['froid'], 1, 0, 0, R.FL, '2 clémentines', ['fibres']),
+  A('fromage', 'bonus', '🧀', 'Portion de fromage', 'Fromage en portions individuelles', ['froid'], 1, 0, 0, R.FR, 'une portion de fromage', ['calcium']),
+  A('guacamole', 'bonus', '🥑', 'Guacamole', 'Guacamole frais (pot)', ['froid'], 1, 0, 0, R.FR, 'une cuillère de guacamole pour tremper', ['fibres']),
+  A('abricots-secs', 'bonus', '🍑', 'Abricots secs', 'Abricots secs moelleux (sachet)', ['froid'], 1, 0, 0, R.EP, '3 abricots secs', ['fibres', 'fer']),
+  A('pomme', 'bonus', '🍏', 'Pomme', 'Pommes', ['froid'], 1, 0, 0, R.FL, 'une pomme à croquer', ['fibres'])
+];
+const BY_ID = Object.fromEntries(FOODS.map(f => [f.id, f]));
+
+/* =====================================================================
+   3. ÉTAT & SAUVEGARDE (localStorage)
+   ===================================================================== */
+function defaultState() {
+  return {
+    version: 1,
+    profile: { materiel: ['froid'], energie: 'basse', nbRepas: 7 },
+    plan: [],
+    planSig: '',
+    courses: { checked: {}, manual: [] },
+    ui: { bigText: false, contrast: false, oneHand: true, tab: 'semaine', lastRayon: R.EP }
+  };
+}
+
+function load() {
+  const d = defaultState();
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return d;
+    const s = JSON.parse(raw) || {};
+    const p = s.profile || {};
+    d.profile.materiel = Array.isArray(p.materiel) ? MATERIEL.map(m => m.id).filter(id => p.materiel.includes(id)) : d.profile.materiel;
+    d.profile.energie = ENERGIES[p.energie] ? p.energie : d.profile.energie;
+    d.profile.nbRepas = clamp(parseInt(p.nbRepas, 10) || 7, 3, 14);
+    d.plan = Array.isArray(s.plan) ? s.plan.filter(m => m && m.id && BY_ID[m.p] && BY_ID[m.l] && BY_ID[m.f]).map(m => ({
+      id: String(m.id), p: m.p, l: m.l, f: m.f, b: BY_ID[m.b] ? m.b : null, mange: !!m.mange
+    })) : [];
+    d.planSig = typeof s.planSig === 'string' ? s.planSig : '';
+    if (s.courses) {
+      d.courses.checked = (s.courses.checked && typeof s.courses.checked === 'object') ? s.courses.checked : {};
+      d.courses.manual = Array.isArray(s.courses.manual) ? s.courses.manual.filter(m => m && m.id && m.label).map(m => ({
+        id: String(m.id), label: String(m.label).slice(0, 80), rayon: RAYON_IDS.includes(m.rayon) ? m.rayon : R.EP
+      })) : [];
+    }
+    if (s.ui) {
+      d.ui.bigText = !!s.ui.bigText;
+      d.ui.contrast = !!s.ui.contrast;
+      d.ui.oneHand = s.ui.oneHand !== false;
+      d.ui.tab = ['semaine', 'courses', 'materiel'].includes(s.ui.tab) ? s.ui.tab : 'semaine';
+      d.ui.lastRayon = RAYON_IDS.includes(s.ui.lastRayon) ? s.ui.lastRayon : R.EP;
+    }
+    return d;
+  } catch (e) {
+    return d;
+  }
+}
+
+let state = load();
+let saveWarned = false;
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(state));
+  } catch (e) {
+    if (!saveWarned) { saveWarned = true; toast('⚠️ Sauvegarde impossible sur cet appareil (mode privé ?)'); }
+  }
+}
+
+/* =====================================================================
+   4. OUTILS
+   ===================================================================== */
+const $ = (sel, root) => (root || document).querySelector(sel);
+function clamp(n, a, b) { return Math.min(b, Math.max(a, n)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function slug(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
+function plural(n, sing, plur) { return n + ' ' + (n > 1 ? (plur || sing + 's') : sing); }
+
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3400);
+}
+function focusSel(sel) {
+  const el = document.querySelector(sel);
+  if (el) el.focus({ preventScroll: true });
+}
+
+/* =====================================================================
+   5. MOTEUR DE GÉNÉRATION
+   ===================================================================== */
+function profileSig() {
+  const p = state.profile;
+  return [p.materiel.slice().sort().join(','), p.energie, p.nbRepas].join('|');
+}
+
+function compatible(food) {
+  if (food.brique === 'bonus') return true; // un fruit ou un yaourt ne demande aucun matériel
+  const p = state.profile;
+  const matOk = food.materiel.some(m => p.materiel.includes(m));
+  const effortOk = p.energie === 'normale' || food.effort === 1;
+  return matOk && effortOk;
+}
+
+function pool(k) { return FOODS.filter(f => BK[f.brique] === k && compatible(f)); }
+
+function usageFrom(plan, exceptId) {
+  const u = {};
+  plan.forEach(m => {
+    if (m.id === exceptId) return;
+    ['p', 'l', 'f', 'b'].forEach(k => { if (m[k]) u[m[k]] = (u[m[k]] || 0) + 1; });
+  });
+  return u;
+}
+
+/* Choisit l’aliment le moins utilisé (avec une part de hasard) en évitant certains ids */
+function pick(list, usage, avoidIds) {
+  const avoid = (avoidIds || []).filter(Boolean);
+  let cands = list.filter(f => !avoid.includes(f.id));
+  if (!cands.length) cands = list;
+  if (!cands.length) return null;
+  let best = null, bestScore = Infinity;
+  cands.forEach(f => {
+    const score = (usage[f.id] || 0) + Math.random() * 0.95;
+    if (score < bestScore) { bestScore = score; best = f; }
+  });
+  return best;
+}
+
+/* Au plus 2 éléments à cuire par repas : si protéine ET féculent se cuisent, le légume sera prêt à l’emploi */
+function easyIfNeeded(list, a, b) {
+  if (a && b && a.effort === 2 && b.effort === 2) {
+    const easy = list.filter(x => x.effort === 1);
+    if (easy.length) return easy;
+  }
+  return list;
+}
+
+function makeMeal(usage, avoid) {
+  avoid = avoid || {};
+  const p = pick(pool('p'), usage, [avoid.p]);
+  const f = pick(pool('f'), usage, [avoid.f]);
+  const l = pick(easyIfNeeded(pool('l'), p, f), usage, [avoid.l]);
+  const b = pick(pool('b'), usage, [avoid.b]);
+  if (!p || !l || !f) return null;
+  [p, l, f, b].forEach(x => { if (x) usage[x.id] = (usage[x.id] || 0) + 1; });
+  return { id: uid(), p: p.id, l: l.id, f: f.id, b: b ? b.id : null, mange: false };
+}
+
+function missingBricks() { return ['p', 'l', 'f'].filter(k => !pool(k).length); }
+
+function generatePlan() {
+  if (!state.profile.materiel.length) {
+    toast('Coche au moins un matériel dans « Mon Matériel » 🙂');
+    return false;
+  }
+  const miss = missingBricks();
+  if (miss.length) {
+    toast('Pas assez d’aliments compatibles (' + miss.map(k => BRIQUES[k].n).join(', ') + '). Ajoute du matériel ou passe en énergie normale.');
+    return false;
+  }
+  if (state.plan.some(m => m.mange) && !confirm('Créer un nouveau menu ? Les repas cochés « mangés » seront remis à zéro.')) return false;
+
+  const usage = {};
+  const plan = [];
+  let prev = null;
+  for (let i = 0; i < state.profile.nbRepas; i++) {
+    const meal = makeMeal(usage, prev ? { p: prev.p, f: prev.f } : {});
+    if (meal) { plan.push(meal); prev = meal; }
+  }
+  state.plan = plan;
+  state.planSig = profileSig();
+  // nouvelle semaine : on décoche les articles issus des repas (les ajouts perso gardent leur état)
+  Object.keys(state.courses.checked).forEach(key => { if (key.indexOf('f:') === 0) delete state.courses.checked[key]; });
+  save();
+  renderSemaine();
+  renderCourses();
+  toast('✨ ' + plural(plan.length, 'repas', 'repas') + ' prêts ! Ta liste de courses est à jour.');
+  return true;
+}
+
+function regenMeal(id) {
+  const idx = state.plan.findIndex(m => m.id === id);
+  if (idx < 0) return;
+  const old = state.plan[idx];
+  if (missingBricks().length) { toast('Ton matériel actuel ne permet pas de proposer un autre plat.'); return; }
+  const meal = makeMeal(usageFrom(state.plan, id), { p: old.p, l: old.l, f: old.f, b: old.b });
+  if (!meal) return;
+  meal.id = old.id;
+  state.plan[idx] = meal;
+  save();
+  renderSemaine();
+  renderCourses();
+  toast('🔄 Nouveau plat : ' + BY_ID[meal.p].nom + ', ' + BY_ID[meal.l].nom.toLowerCase() + ', ' + BY_ID[meal.f].nom.toLowerCase());
+}
+
+function reroll(id, k) {
+  const meal = state.plan.find(m => m.id === id);
+  if (!meal || !BRIQUES[k]) return;
+  let list = pool(k);
+  if (k === 'l') list = easyIfNeeded(list, BY_ID[meal.p], BY_ID[meal.f]);
+  if (k === 'p') list = easyIfNeeded(list, BY_ID[meal.f], BY_ID[meal.l]);
+  if (k === 'f') list = easyIfNeeded(list, BY_ID[meal.p], BY_ID[meal.l]);
+  const next = pick(list, usageFrom(state.plan), [meal[k]]);
+  if (!next || next.id === meal[k]) { toast('Pas d’autre option compatible pour cette brique.'); return; }
+  meal[k] = next.id;
+  save();
+  renderSemaine();
+  renderCourses();
+  toast('🎲 ' + BRIQUES[k].n + ' : ' + next.nom);
+}
+
+function toggleEaten(id) {
+  const meal = state.plan.find(m => m.id === id);
+  if (!meal) return;
+  meal.mange = !meal.mange;
+  save();
+  renderSemaine();
+  const done = state.plan.filter(m => m.mange).length;
+  if (meal.mange) toast(done === state.plan.length ? '🎉 Semaine bouclée, bravo !' : '✅ Bien joué ! ' + done + '/' + state.plan.length + ' repas');
+}
+
+function dayLabel(i, n) {
+  if (n <= 7) return JOURS[i] || ('Repas ' + (i + 1));
+  const j = JOURS[Math.floor(i / 2)];
+  return j ? j + (i % 2 ? ' soir' : ' midi') : 'Repas ' + (i + 1);
+}
+
+/* =====================================================================
+   6. ONGLET « MA SEMAINE »
+   ===================================================================== */
+const panelSemaine = $('#panel-semaine');
+
+function mealCard(meal, i, n) {
+  const p = BY_ID[meal.p], l = BY_ID[meal.l], f = BY_ID[meal.f], b = meal.b ? BY_ID[meal.b] : null;
+  const rows = [['p', p], ['l', l], ['f', f]];
+  if (b) rows.push(['b', b]);
+  const tags = new Set();
+  rows.forEach(r => r[1].tags.forEach(t => tags.add(t)));
+
+  const badges = ['Protéines OK', 'Fibres OK', (f.tags.includes('lent') || tags.has('lent')) ? 'Énergie durable' : 'Énergie OK'];
+  if (tags.has('omega3')) badges.push('Oméga-3');
+  if (p.tags.includes('vege')) badges.push('Végé');
+  if (tags.has('calcium') && badges.length < 5) badges.push('Calcium');
+  if (tags.has('fer') && badges.length < 5) badges.push('Fer');
+
+  const actif = Math.max(1, rows.reduce((s, r) => s + r[1].actif, 0));
+  const attente = Math.max.apply(null, rows.map(r => r[1].attente));
+  const allCompat = [p, l, f].every(compatible);
+  const day = dayLabel(i, n);
+  const tid = 'm-' + meal.id;
+
+  const bricks = rows.map(([k, x]) => `
+      <li class="brick ${BRIQUES[k].cls}">
+        <span class="em" aria-hidden="true">${x.emoji}</span>
+        <span class="txt"><span class="lbl">${BRIQUES[k].n}</span><span class="name">${esc(x.nom)}</span></span>
+        <button type="button" class="icon-btn" data-act="reroll" data-id="${meal.id}" data-k="${k}" title="Remplacer juste cet ingrédient" aria-label="Remplacer ${esc(BRIQUES[k].n.toLowerCase())} : ${esc(x.nom)} (${esc(day)})"><span aria-hidden="true">🎲</span></button>
+      </li>`).join('');
+
+  return `
+    <article class="meal${meal.mange ? ' eaten' : ''}" aria-labelledby="${tid}">
+      <div class="meal-head">
+        <h2 class="meal-day" id="${tid}">${esc(day)}${meal.mange ? '<span class="eaten-tag">Mangé</span>' : ''}</h2>
+        <span class="meal-num">Repas ${i + 1}/${n}</span>
+      </div>
+      <div class="chips">
+        <span class="chip time">⏱ ${actif} min chrono</span>
+        ${attente ? `<span class="chip time">🔥 +${attente} min sans surveillance</span>` : ''}
+        ${badges.map(t => `<span class="chip">${t}</span>`).join('')}
+      </div>
+      ${allCompat ? '' : '<p class="warn">⚠️ Ce plat contient un aliment qui ne correspond plus à ton matériel ou à ton énergie.</p>'}
+      <ul class="bricks" aria-label="Les briques du repas">${bricks}</ul>
+      <div class="tip">
+        <p><strong>Assemblage express :</strong> ${esc(cap(f.astuce))} + ${esc(p.astuce)} + ${esc(l.astuce)}.</p>
+        ${b ? `<p><strong>Le petit + :</strong> ${esc(b.astuce)}.</p>` : ''}
+      </div>
+      <div class="meal-actions">
+        <button type="button" class="btn" data-act="regen" data-id="${meal.id}" aria-label="Changer ce plat (${esc(day)})"><span aria-hidden="true">🔄</span> Changer ce plat</button>
+        <button type="button" class="btn btn-eat" data-act="eat" data-id="${meal.id}" aria-pressed="${meal.mange}" aria-label="Repas mangé (${esc(day)})"><span aria-hidden="true">✅</span> ${meal.mange ? 'Mangé !' : 'Repas mangé'}</button>
+      </div>
+    </article>`;
+}
+
+function renderSemaine() {
+  const prof = state.profile;
+  const n = state.plan.length;
+  const eaten = state.plan.filter(m => m.mange).length;
+  const en = ENERGIES[prof.energie];
+  const matNames = prof.materiel.map(id => MAT_BY_ID[id].n).join(', ') || 'aucun matériel coché';
+  let html = `
+    <div class="panel-head">
+      <h1>Ma semaine</h1>
+      <p class="sub">${en.e} ${en.n} · ${plural(prof.nbRepas, 'repas', 'repas')} · ${esc(matNames)}</p>
+    </div>`;
+
+  if (!prof.materiel.length) {
+    html += `<div class="notice"><p>Coche au moins un matériel (même « Sans cuisson ») pour générer ton menu.</p><button type="button" class="btn" data-act="goto" data-tab="materiel">⚙️ Mon matériel</button></div>`;
+  } else if (n && state.planSig !== profileSig()) {
+    html += `<div class="notice"><p>Ton profil a changé depuis ce menu. Tu peux le régénérer pour l’adapter.</p><button type="button" class="btn" data-act="generate" data-src="notice">✨ Adapter mon menu</button></div>`;
+  }
+
+  if (n) {
+    const pct = Math.round(eaten / n * 100);
+    html += `
+      <div class="progress-wrap">
+        <div class="progress-label"><span>Avancement de la semaine</span><strong>${eaten === n ? '🎉 ' : ''}${eaten}/${n} repas mangés</strong></div>
+        <div class="progress" role="progressbar" aria-label="Repas mangés" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${eaten}" aria-valuetext="${eaten} sur ${n}"><span style="width:${pct}%"></span></div>
+      </div>`;
+  }
+
+  html += `
+    <div class="actions primary-dock">
+      <button type="button" class="btn btn-primary btn-block" data-act="generate" data-src="main"><span aria-hidden="true">✨</span> ${n ? 'Régénérer mon menu de la semaine' : 'Générer mon menu de la semaine'}</button>
+    </div>`;
+
+  if (!n) {
+    html += `
+      <div class="empty">
+        <div class="empty-ico" aria-hidden="true">🥗</div>
+        <h2>Ta semaine est encore vide</h2>
+        <p>Vérifie ton matériel et ton énergie dans « Mon Matériel », puis appuie sur <strong>Générer mon menu</strong>.<br>Chaque repas = <strong>1 protéine + 1 légume + 1 féculent</strong>, plus un petit bonus énergie. Sans recette, sans découpe.</p>
+      </div>`;
+  } else {
+    html += `<div class="meals">${state.plan.map((m, i) => mealCard(m, i, n)).join('')}</div>`;
+  }
+  panelSemaine.innerHTML = html;
+}
+
+panelSemaine.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act, id = btn.dataset.id, k = btn.dataset.k;
+  if (act === 'generate') {
+    generatePlan();
+    focusSel('[data-act="generate"][data-src="main"]');
+  } else if (act === 'regen') {
+    regenMeal(id);
+    focusSel('[data-act="regen"][data-id="' + id + '"]');
+  } else if (act === 'reroll') {
+    reroll(id, k);
+    focusSel('[data-act="reroll"][data-id="' + id + '"][data-k="' + k + '"]');
+  } else if (act === 'eat') {
+    toggleEaten(id);
+    focusSel('[data-act="eat"][data-id="' + id + '"]');
+  } else if (act === 'goto') {
+    setTab(btn.dataset.tab, true);
+  }
+});
+
+/* =====================================================================
+   7. ONGLET « MES COURSES »
+   ===================================================================== */
+const panelCourses = $('#panel-courses');
+
+function courseItems() {
+  const counts = new Map();
+  state.plan.forEach(m => ['p', 'l', 'f', 'b'].forEach(k => {
+    const id = m[k];
+    if (id && BY_ID[id]) counts.set(id, (counts.get(id) || 0) + 1);
+  }));
+  const items = [];
+  counts.forEach((count, id) => {
+    const f = BY_ID[id];
+    items.push({ key: 'f:' + id, label: f.courses, emoji: f.emoji, count, rayon: f.rayon, manual: false });
+  });
+  state.courses.manual.forEach(m => items.push({ key: 'm:' + m.id, id: m.id, label: m.label, emoji: '📝', count: 0, rayon: m.rayon, manual: true }));
+  items.sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  return items;
+}
+function isChecked(key) { return !!state.courses.checked[key]; }
+
+function coursesSubText(items) {
+  if (!items.length) return 'Ta liste se remplit toute seule quand tu génères ton menu.';
+  const left = items.filter(i => !isChecked(i.key)).length;
+  return left ? `${plural(left, 'article restant', 'articles restants')} sur ${items.length} · triés par rayon` : `Tout est dans le panier 🎉 (${items.length} articles)`;
+}
+
+function updateBadge() {
+  const items = courseItems();
+  const left = items.filter(i => !isChecked(i.key)).length;
+  const badge = $('#badge');
+  badge.textContent = left > 99 ? '99+' : String(left);
+  badge.hidden = left === 0;
+  $('#badge-sr').textContent = left ? ' (' + plural(left, 'article restant', 'articles restants') + ')' : '';
+  const sub = $('#courses-sub');
+  if (sub) sub.textContent = coursesSubText(items);
+  return left;
+}
+
+function itemRow(it) {
+  const checked = isChecked(it.key);
+  const detail = it.manual ? 'Ajout perso' : (it.count > 1 ? '×' + it.count + ' repas' : '1 repas');
+  return `
+    <li class="item-row">
+      <label class="item${checked ? ' checked' : ''}">
+        <input type="checkbox" data-key="${esc(it.key)}"${checked ? ' checked' : ''}>
+        <span class="box" aria-hidden="true"></span>
+        <span class="em" aria-hidden="true">${it.emoji}</span>
+        <span class="txt"><span class="label">${esc(it.label)}</span><small>${detail}</small></span>
+      </label>
+      ${it.manual ? `<button type="button" class="icon-btn" data-act="del-manual" data-id="${esc(it.id)}" aria-label="Supprimer ${esc(it.label)}"><span aria-hidden="true">✕</span></button>` : ''}
+    </li>`;
+}
+
+function renderCourses() {
+  const items = courseItems();
+  let html = `
+    <div class="panel-head">
+      <h1>Mes courses</h1>
+      <p class="sub" id="courses-sub">${esc(coursesSubText(items))}</p>
+    </div>
+    <div class="actions duo primary-dock">
+      <button type="button" class="btn btn-primary" data-act="share"><span aria-hidden="true">📤</span> Copier / Partager</button>
+      <button type="button" class="btn btn-help" data-act="help"><span aria-hidden="true">🆘</span> Coup de main</button>
+    </div>
+    <form class="add" id="add-form" autocomplete="off">
+      <label for="add-input" class="sr-only">Nom de l’article à ajouter</label>
+      <input class="field" id="add-input" type="text" maxlength="80" placeholder="Ajouter un article (ex. : lessive)" enterkeyhint="done">
+      <div class="add-row">
+        <label for="add-rayon" class="sr-only">Rayon</label>
+        <select class="field" id="add-rayon">${RAYONS.map(r => `<option value="${esc(r.id)}"${r.id === state.ui.lastRayon ? ' selected' : ''}>${r.e} ${esc(r.id)}</option>`).join('')}</select>
+        <button type="submit" class="btn"><span aria-hidden="true">➕</span> Ajouter</button>
+      </div>
+    </form>`;
+
+  if (!items.length) {
+    html += `
+      <div class="empty" style="margin-top:16px">
+        <div class="empty-ico" aria-hidden="true">🛒</div>
+        <h2>Liste vide pour l’instant</h2>
+        <p>Génère ton menu dans « Ma Semaine » : les produits arrivent ici, regroupés et triés par rayon. Tu peux aussi ajouter tes propres articles.</p>
+      </div>`;
+  } else {
+    RAYONS.forEach(r => {
+      const list = items.filter(i => i.rayon === r.id);
+      if (!list.length) return;
+      const hid = 'ray-' + slug(r.id);
+      html += `
+        <section class="rayon" aria-labelledby="${hid}">
+          <h2 id="${hid}"><span aria-hidden="true">${r.e}</span> ${esc(r.id)} <span class="count">${list.length}</span></h2>
+          <ul class="items">${list.map(itemRow).join('')}</ul>
+        </section>`;
+    });
+    html += `
+      <div class="row-end">
+        <button type="button" class="btn" data-act="uncheck-all"><span aria-hidden="true">↩️</span> Tout décocher</button>
+        ${state.courses.manual.length ? '<button type="button" class="btn btn-danger" data-act="clear-manual"><span aria-hidden="true">🗑</span> Supprimer mes ajouts</button>' : ''}
+      </div>`;
+  }
+  panelCourses.innerHTML = html;
+  updateBadge();
+}
+
+panelCourses.addEventListener('change', e => {
+  const input = e.target;
+  if (input.matches('input[type="checkbox"][data-key]')) {
+    const key = input.dataset.key;
+    if (input.checked) state.courses.checked[key] = true; else delete state.courses.checked[key];
+    save();
+    input.closest('.item').classList.toggle('checked', input.checked);
+    const left = updateBadge();
+    if (input.checked && left === 0) toast('🎉 Tout est dans le panier !');
+  } else if (input.id === 'add-rayon') {
+    state.ui.lastRayon = input.value;
+    save();
+  }
+});
+
+panelCourses.addEventListener('submit', e => {
+  if (e.target.id !== 'add-form') return;
+  e.preventDefault();
+  const input = $('#add-input');
+  const label = input.value.trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (!label) { toast('Écris le nom de l’article 🙂'); input.focus(); return; }
+  const rayon = $('#add-rayon').value;
+  state.ui.lastRayon = RAYON_IDS.includes(rayon) ? rayon : R.EP;
+  state.courses.manual.push({ id: uid(), label, rayon: state.ui.lastRayon });
+  save();
+  renderCourses();
+  toast('➕ « ' + label + ' » ajouté au rayon ' + state.ui.lastRayon);
+  focusSel('#add-input');
+});
+
+panelCourses.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === 'share') shareList();
+  else if (act === 'help') openHelp();
+  else if (act === 'uncheck-all') {
+    state.courses.checked = {};
+    save();
+    renderCourses();
+    toast('↩️ Tous les articles sont décochés');
+    focusSel('[data-act="uncheck-all"]');
+  } else if (act === 'del-manual') {
+    const id = btn.dataset.id;
+    const it = state.courses.manual.find(m => m.id === id);
+    state.courses.manual = state.courses.manual.filter(m => m.id !== id);
+    delete state.courses.checked['m:' + id];
+    save();
+    renderCourses();
+    if (it) toast('🗑 « ' + it.label + ' » supprimé');
+    focusSel('#add-input');
+  } else if (act === 'clear-manual') {
+    if (!confirm('Supprimer tous les articles que tu as ajoutés à la main ?')) return;
+    state.courses.manual.forEach(m => delete state.courses.checked['m:' + m.id]);
+    state.courses.manual = [];
+    save();
+    renderCourses();
+    toast('🗑 Ajouts perso supprimés');
+  }
+});
+
+function listText(items) {
+  let txt = '🛒 Mes courses (Assiette Express)\n';
+  RAYONS.forEach(r => {
+    const list = items.filter(i => i.rayon === r.id);
+    if (!list.length) return;
+    txt += '\n' + r.e + ' ' + r.id.toUpperCase() + '\n';
+    list.forEach(i => { txt += '▫️ ' + i.label + (i.count > 1 ? ' (×' + i.count + ')' : '') + '\n'; });
+  });
+  txt += '\n' + plural(items.length, 'article') + ' à acheter';
+  return txt;
+}
+
+function shareList() {
+  const all = courseItems();
+  if (!all.length) { toast('Ta liste est vide : génère d’abord ton menu.'); return; }
+  const items = all.filter(i => !isChecked(i.key));
+  if (!items.length) { toast('Tout est déjà coché 🎉'); return; }
+  const txt = listText(items);
+  const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (navigator.share && touch) {
+    navigator.share({ title: 'Mes courses', text: txt }).catch(err => {
+      if (err && err.name === 'AbortError') return;
+      copyText(txt);
+    });
+  } else {
+    copyText(txt);
+  }
+}
+
+function copyText(txt) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(() => toast('📋 Liste copiée ! Colle-la dans un SMS ou WhatsApp.')).catch(() => fallbackCopy(txt));
+  } else {
+    fallbackCopy(txt);
+  }
+}
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea');
+  ta.value = txt;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '-1000px';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  toast(ok ? '📋 Liste copiée ! Colle-la dans un SMS ou WhatsApp.' : '⚠️ Copie impossible ici, essaie depuis un autre navigateur.');
+}
+
+/* =====================================================================
+   8. MODALE « COUP DE MAIN RAYON »
+   ===================================================================== */
+const helpEl = $('#help');
+const HELP_MSG = 'Bonjour, pourriez-vous m’aider à attraper cet article en hauteur\u00a0?';
+const THANKS_MSG = 'Merci beaucoup pour votre aide\u00a0! 😊';
+let helpReturnFocus = null;
+let helpThanks = false;
+
+function openHelp() {
+  const items = courseItems();
+  const left = items.filter(i => !isChecked(i.key));
+  const list = left.length ? left : items;
+  $('#help-select').innerHTML = '<option value="">— Aucun article précis —</option>' +
+    list.map(i => `<option value="${esc(i.label)}">${esc(i.label)}</option>`).join('');
+  helpThanks = false;
+  $('#help-msg').textContent = HELP_MSG;
+  $('#help-thanks').textContent = '🙏 Afficher « Merci »';
+  $('#help-item').hidden = true;
+  helpReturnFocus = document.activeElement;
+  helpEl.hidden = false;
+  document.body.classList.add('modal-open');
+  $('#help-close').focus();
+}
+function closeHelp() {
+  helpEl.hidden = true;
+  document.body.classList.remove('modal-open');
+  if (helpReturnFocus && document.contains(helpReturnFocus)) helpReturnFocus.focus();
+  else focusSel('[data-act="help"]');
+}
+$('#help-close').addEventListener('click', closeHelp);
+$('#help-select').addEventListener('change', e => {
+  const v = e.target.value;
+  const out = $('#help-item');
+  out.textContent = v ? '👉 ' + v : '';
+  out.hidden = !v;
+});
+$('#help-thanks').addEventListener('click', e => {
+  helpThanks = !helpThanks;
+  $('#help-msg').textContent = helpThanks ? THANKS_MSG : HELP_MSG;
+  e.currentTarget.textContent = helpThanks ? '↩️ Revenir à la demande' : '🙏 Afficher « Merci »';
+});
+helpEl.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); closeHelp(); return; }
+  if (e.key !== 'Tab') return;
+  const f = Array.from(helpEl.querySelectorAll('button, select')).filter(el => !el.disabled && el.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+/* =====================================================================
+   9. ONGLET « MON MATÉRIEL » (profil + confort)
+   ===================================================================== */
+const panelMateriel = $('#panel-materiel');
+
+function renderMateriel() {
+  const p = state.profile, ui = state.ui;
+  panelMateriel.innerHTML = `
+    <div class="panel-head">
+      <h1>Mon matériel</h1>
+      <p class="sub">Ton profil reste sur cet appareil. Rien n’est envoyé nulle part.</p>
+    </div>
+
+    <fieldset class="section">
+      <legend>Mon matériel disponible</legend>
+      <p class="hint">Coche tout ce que tu as : on ne te proposera que des plats faisables chez toi.</p>
+      <div class="opt-grid">
+        ${MATERIEL.map(m => `
+          <label class="opt">
+            <input type="checkbox" name="materiel" value="${m.id}"${p.materiel.includes(m.id) ? ' checked' : ''}>
+            <span class="opt-body"><span class="opt-ico" aria-hidden="true">${m.e}</span><span>${esc(m.n)}</span><span class="opt-desc">${esc(m.d)}</span></span>
+          </label>`).join('')}
+      </div>
+    </fieldset>
+
+    <fieldset class="section">
+      <legend>Mon niveau d’énergie de la semaine</legend>
+      <p class="hint">Tu peux le changer chaque semaine selon ta forme.</p>
+      <div class="opt-grid energy">
+        ${Object.keys(ENERGIES).map(k => { const en = ENERGIES[k]; return `
+          <label class="opt">
+            <input type="radio" name="energie" value="${k}"${p.energie === k ? ' checked' : ''}>
+            <span class="opt-body"><span class="opt-ico" aria-hidden="true">${en.e}</span><span>${en.n} (${en.s})</span><span class="opt-desc">${esc(en.d)}</span></span>
+          </label>`; }).join('')}
+      </div>
+    </fieldset>
+
+    <section class="section" aria-labelledby="h-nb">
+      <h2 id="h-nb">Nombre de repas à planifier</h2>
+      <div class="stepper">
+        <button type="button" class="icon-btn" data-act="nb-minus" aria-label="Un repas de moins">−</button>
+        <output id="nb-out" for="nb-range" aria-live="polite">${p.nbRepas}</output>
+        <span>repas</span>
+        <button type="button" class="icon-btn" data-act="nb-plus" aria-label="Un repas de plus">+</button>
+      </div>
+      <label for="nb-range" class="sr-only">Nombre de repas pour la semaine, de 3 à 14</label>
+      <input type="range" id="nb-range" min="3" max="14" step="1" value="${p.nbRepas}">
+      <p class="hint">7 = un repas par jour · 14 = midi et soir tous les jours.</p>
+    </section>
+
+    <section class="section" aria-labelledby="h-a11y">
+      <h2 id="h-a11y">Confort & accessibilité</h2>
+      <label class="switch-row"><span>Grand texte<small>Agrandit tout l’affichage.</small></span><input type="checkbox" class="switch" role="switch" id="sw-big"${ui.bigText ? ' checked' : ''}></label>
+      <label class="switch-row"><span>Contraste élevé<small>Fond noir, texte blanc, contours épais.</small></span><input type="checkbox" class="switch" role="switch" id="sw-contrast"${ui.contrast ? ' checked' : ''}></label>
+      <label class="switch-row"><span>Mode une main<small>Sur téléphone, les boutons principaux restent en bas, sous le pouce.</small></span><input type="checkbox" class="switch" role="switch" id="sw-onehand"${ui.oneHand ? ' checked' : ''}></label>
+    </section>
+
+    <section class="section" aria-labelledby="h-data">
+      <h2 id="h-data">Mes données</h2>
+      <p class="hint">Tout est enregistré uniquement dans ce navigateur (localStorage) : aucun compte, aucun serveur. L’appli fonctionne aussi hors-ligne.</p>
+      <button type="button" class="btn btn-danger" data-act="reset"><span aria-hidden="true">🗑</span> Tout effacer et recommencer</button>
+    </section>
+
+    <p class="footer-note">Assiette Express · ${FOODS.length} aliments zéro cuisine · v1.0</p>`;
+}
+
+function setNb(n) {
+  state.profile.nbRepas = clamp(n, 3, 14);
+  $('#nb-out').textContent = state.profile.nbRepas;
+  $('#nb-range').value = state.profile.nbRepas;
+  save();
+  renderSemaine();
+}
+
+panelMateriel.addEventListener('change', e => {
+  const t = e.target;
+  if (t.name === 'materiel') {
+    state.profile.materiel = Array.from(panelMateriel.querySelectorAll('input[name="materiel"]:checked')).map(i => i.value);
+    save();
+    renderSemaine();
+    if (!state.profile.materiel.length) toast('Coche au moins un matériel pour générer des repas.');
+    else {
+      const miss = missingBricks();
+      if (miss.length) toast('Avec ce matériel, il manque : ' + miss.map(k => BRIQUES[k].n.toLowerCase()).join(', ') + '. Essaie l’énergie normale ou ajoute un appareil.');
+    }
+  } else if (t.name === 'energie') {
+    state.profile.energie = t.value;
+    save();
+    renderSemaine();
+    toast(ENERGIES[t.value].e + ' ' + ENERGIES[t.value].n + ' activée');
+  } else if (t.id === 'nb-range') {
+    setNb(parseInt(t.value, 10));
+  } else if (t.id === 'sw-big') {
+    state.ui.bigText = t.checked; save(); applyUI();
+  } else if (t.id === 'sw-contrast') {
+    state.ui.contrast = t.checked; save(); applyUI();
+  } else if (t.id === 'sw-onehand') {
+    state.ui.oneHand = t.checked; save(); applyUI();
+  }
+});
+panelMateriel.addEventListener('input', e => {
+  if (e.target.id === 'nb-range') $('#nb-out').textContent = e.target.value;
+});
+panelMateriel.addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  if (act === 'nb-minus') setNb(state.profile.nbRepas - 1);
+  else if (act === 'nb-plus') setNb(state.profile.nbRepas + 1);
+  else if (act === 'reset') {
+    if (!confirm('Effacer ton profil, ton menu et ta liste de courses ? Cette action est définitive.')) return;
+    try { localStorage.removeItem(STORE_KEY); } catch (err) { /* rien */ }
+    state = defaultState();
+    save();
+    applyUI();
+    renderAll();
+    setTab('materiel');
+    toast('🗑 Tout est effacé. On repart de zéro !');
+    focusSel('#tab-materiel');
+  }
+});
+
+/* =====================================================================
+   10. AFFICHAGE, ONGLETS, CONFORT
+   ===================================================================== */
+function applyUI() {
+  const ui = state.ui;
+  document.documentElement.classList.toggle('big', ui.bigText);
+  document.body.classList.toggle('contrast', ui.contrast);
+  document.body.classList.toggle('one-hand', ui.oneHand);
+  $('#q-big').setAttribute('aria-pressed', String(ui.bigText));
+  $('#q-contrast').setAttribute('aria-pressed', String(ui.contrast));
+  const sb = $('#sw-big'), sc = $('#sw-contrast'), so = $('#sw-onehand');
+  if (sb) sb.checked = ui.bigText;
+  if (sc) sc.checked = ui.contrast;
+  if (so) so.checked = ui.oneHand;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', ui.contrast ? '#000000' : '#B84A2A');
+}
+
+$('#q-big').addEventListener('click', () => {
+  state.ui.bigText = !state.ui.bigText; save(); applyUI();
+  toast(state.ui.bigText ? '🔠 Grand texte activé' : 'Texte normal');
+});
+$('#q-contrast').addEventListener('click', () => {
+  state.ui.contrast = !state.ui.contrast; save(); applyUI();
+  toast(state.ui.contrast ? '◐ Contraste élevé activé' : 'Contraste normal');
+});
+
+const TABS = ['semaine', 'courses', 'materiel'];
+function setTab(name, moveFocus) {
+  if (!TABS.includes(name)) name = 'semaine';
+  state.ui.tab = name;
+  save();
+  TABS.forEach(t => {
+    const b = $('#tab-' + t), p = $('#panel-' + t);
+    const on = t === name;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+    p.hidden = !on;
+  });
+  window.scrollTo(0, 0);
+  if (moveFocus) $('#tab-' + name).focus();
+}
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('[role="tab"]');
+  if (b) setTab(b.dataset.tab);
+});
+$('#tabs').addEventListener('keydown', e => {
+  const i = TABS.indexOf(state.ui.tab);
+  let n = null;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % TABS.length;
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + TABS.length) % TABS.length;
+  else if (e.key === 'Home') n = 0;
+  else if (e.key === 'End') n = TABS.length - 1;
+  if (n === null) return;
+  e.preventDefault();
+  setTab(TABS[n], true);
+});
+
+function renderAll() {
+  renderMateriel();
+  renderSemaine();
+  renderCourses();
+}
+
+/* =====================================================================
+   11. PWA : manifeste et icônes générés à la volée + service worker optionnel
+   ===================================================================== */
+function drawIcon(size) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const x = c.getContext('2d');
+  if (!x) return '';
+  x.fillStyle = '#B84A2A';
+  x.fillRect(0, 0, size, size);
+  const cx = size / 2, cy = size / 2;
+  x.fillStyle = '#FBF6EF';
+  x.beginPath(); x.arc(cx, cy, size * 0.36, 0, Math.PI * 2); x.fill();
+  ['#E07A5F', '#5FA37A', '#E8B04B'].forEach((col, i) => {
+    const a0 = -Math.PI / 2 + i * 2 * Math.PI / 3, a1 = a0 + 2 * Math.PI / 3;
+    x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, size * 0.29, a0, a1); x.closePath();
+    x.fillStyle = col; x.fill();
+    x.lineWidth = size * 0.022; x.strokeStyle = '#FBF6EF'; x.stroke();
+  });
+  return c.toDataURL('image/png');
+}
+
+function addLink(rel, href, extra) {
+  const l = document.createElement('link');
+  l.rel = rel; l.href = href;
+  if (extra) Object.keys(extra).forEach(k => l.setAttribute(k, extra[k]));
+  document.head.appendChild(l);
+}
+
+function setupPWA() {
+  try {
+    const i192 = drawIcon(192), i512 = drawIcon(512);
+    if (i192) {
+      addLink('icon', drawIcon(64), { type: 'image/png' });
+      addLink('apple-touch-icon', drawIcon(180));
+    }
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const start = location.href.split('#')[0].split('?')[0];
+      const scope = start.replace(/[^/]*$/, '');
+      const manifest = {
+        name: 'Assiette Express',
+        short_name: 'Assiette',
+        description: 'Repas équilibrés sans cuisiner, liste de courses automatique.',
+        lang: 'fr',
+        start_url: start,
+        scope: scope,
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#FBF6EF',
+        theme_color: '#B84A2A',
+        icons: i192 ? [
+          { src: i192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ] : []
+      };
+      addLink('manifest', 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest)));
+      // Service worker facultatif : déposer sw.js à côté de index.html pour le hors-ligne complet.
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+      }
+    }
+  } catch (e) { /* la PWA est un bonus : l’appli fonctionne sans */ }
+}
+
+/* =====================================================================
+   12. DÉMARRAGE
+   ===================================================================== */
+renderAll();
+applyUI();
+setTab(state.ui.tab);
+setupPWA();
+
+})();
+</script>
+</body>
+</html>
